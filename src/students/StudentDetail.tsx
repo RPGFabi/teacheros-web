@@ -4,6 +4,7 @@ import type { AxiosInstance } from 'axios';
 import { errorCode } from '../api/errors';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
+import StudentClassesSection from './StudentClassesSection';
 import { describeStudentFailure, duplicateHint, studentNameProblem, type Student, type StudentAction, type StudentResult } from './students';
 
 interface Props {
@@ -20,7 +21,7 @@ interface Props {
 const GONE = 'gone';
 
 /**
- * Detailansicht einer Schüler/in (Ticket #72): Name, Geburtsdatum, der Hinweis auf mögliche Dubletten und, mit
+ * Detailansicht einer Schüler/in (Tickets #72, #73): Name, Geburtsdatum, die Klassenhistorie mit „Klasse wechseln“, der Hinweis auf mögliche Dubletten und, mit
  * `students.manage`, die Namensänderung (nur Vor- und Nachname, Kennung und Geburtsdatum bleiben) und das endgültige Löschen
  * (mit Bestätigung). Ob die Schüler/in schon eine Mitgliedschaft hatte und deshalb bleibt, entscheidet allein die API
  * (`student_linked`).
@@ -87,6 +88,7 @@ export default function StudentDetail({ apiClient, studentId, canManage, onBack,
             </dl>
             {duplicate && <p>{duplicate}</p>}
           </Card>
+          <StudentClassesSection apiClient={apiClient} studentId={student.id} canManage={canManage} />
           {canManage && (
             <>
               <NameForm key={`${student.id}-${student.first_name}-${student.last_name}`} student={student} busy={busy} onSubmit={(first, last) => void save(student, first, last)} />

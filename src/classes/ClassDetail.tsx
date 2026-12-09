@@ -1,6 +1,7 @@
 import type { AxiosInstance } from 'axios';
 import { Button, Card, Chip } from '@hoelzle/react-ui';
 import AssignmentSection from '../shared/assignments/AssignmentSection';
+import ClassMembersSection from './ClassMembersSection';
 import { CLASS_LEADERS } from './classLeaders';
 import type { SchoolClass } from './classes';
 
@@ -10,11 +11,15 @@ interface Props {
   schoolClass: SchoolClass;
   /** Recht `teacher_assignments.manage` aus GET /api/me; ohne es zeigt der Abschnitt „Klassenleitung“ nur die Klassenleitungen. */
   canManageAssignments: boolean;
+  /** Recht `students.view` (Ticket #73): Abschnitt „Mitglieder“ sehen. Standard: nein. */
+  canViewStudents?: boolean;
+  /** Recht `students.manage` (Ticket #73): Mitglieder hinzufügen, beenden, löschen. Standard: nein. */
+  canManageStudents?: boolean;
   onBack: () => void;
 }
 
-/** Detailansicht einer Klasse (Ticket #68): Schuljahr, Klassenstufe und der Abschnitt „Klassenleitung“. */
-export default function ClassDetail({ apiClient, schoolClass, canManageAssignments, onBack }: Props) {
+/** Detailansicht einer Klasse (Tickets #68, #73): Schuljahr, Klassenstufe, die Abschnitte „Klassenleitung“ und (mit `students.view`) „Mitglieder“. */
+export default function ClassDetail({ apiClient, schoolClass, canManageAssignments, canViewStudents = false, canManageStudents = false, onBack }: Props) {
   return (
     <main className="content">
       <Button variant="secondary" onClick={onBack}>Zurück zu den Klassen</Button>
@@ -36,6 +41,7 @@ export default function ClassDetail({ apiClient, schoolClass, canManageAssignmen
         </dl>
       </Card>
       <AssignmentSection apiClient={apiClient} config={CLASS_LEADERS} parentId={schoolClass.id} canManage={canManageAssignments} archived={schoolClass.archived} />
+      {canViewStudents && <ClassMembersSection apiClient={apiClient} classId={schoolClass.id} canManage={canManageStudents} archived={schoolClass.archived} />}
     </main>
   );
 }

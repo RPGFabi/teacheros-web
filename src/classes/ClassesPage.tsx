@@ -13,6 +13,9 @@ interface Props {
   canManage: boolean;
   /** Recht `teacher_assignments.manage` (Ticket #68): Klassenleitung in der Detailansicht zuordnen, beenden, löschen. Standard: nein. */
   canManageAssignments?: boolean;
+  /** Rechte `students.view`/`students.manage` (Ticket #73): Abschnitt „Mitglieder“ in der Detailansicht. Standard: nein. */
+  canViewStudents?: boolean;
+  canManageStudents?: boolean;
 }
 
 /**
@@ -21,7 +24,7 @@ interface Props {
  * `GET /api/classes/school-years`, nicht von der Schuljahr-Liste, die `school_years.view` braucht. Jede Klasse oeffnet eine
  * Detailansicht mit dem Abschnitt „Klassenleitung“ (Ticket #68).
  */
-export default function ClassesPage({ apiClient, canManage, canManageAssignments = false }: Props) {
+export default function ClassesPage({ apiClient, canManage, canManageAssignments = false, canViewStudents = false, canManageStudents = false }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openClass, setOpenClass] = useState<SchoolClass | null>(null);
 
@@ -35,7 +38,7 @@ export default function ClassesPage({ apiClient, canManage, canManageAssignments
   const selected = years?.find((y) => y.id === selectedId);
 
   if (openClass !== null) {
-    return <ClassDetail key={openClass.id} apiClient={apiClient} schoolClass={openClass} canManageAssignments={canManageAssignments} onBack={() => setOpenClass(null)} />;
+    return <ClassDetail key={openClass.id} apiClient={apiClient} schoolClass={openClass} canManageAssignments={canManageAssignments} canViewStudents={canViewStudents} canManageStudents={canManageStudents} onBack={() => setOpenClass(null)} />;
   }
 
   return (
