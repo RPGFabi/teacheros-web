@@ -80,6 +80,8 @@ const FAILURE_TEXTS: FailureTexts<MembershipAction> = {
     change_date_in_past: 'Der Stichtag liegt in der Vergangenheit. Er ist der erste Tag in der neuen Klasse und kann frühestens heute sein.',
     class_change_same_class: 'Die Schüler/in gehört dieser Klasse schon an. Bitte wählen Sie eine andere Klasse.',
     class_change_other_school_year: 'Ein Klassenwechsel ist nur innerhalb des Schuljahres möglich.',
+    student_inactive: 'An mindestens einem dieser Tage ist die Schüler/in ausgetreten. Mitgliedschaften sind nur an Tagen möglich, an denen sie an der Schule ist.',
+    membership_after_leave: 'Für die Schüler/in ist ein Austritt geplant. Die Mitgliedschaft darf nicht über den Stichtag hinausreichen; bitte geben Sie ein Ende bis spätestens zum Stichtag an.',
     invalid_request: 'Bitte füllen Sie die Pflichtfelder aus und geben Sie Tage als Kalendertag an.'
   },
   fallback: {

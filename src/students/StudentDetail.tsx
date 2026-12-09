@@ -5,7 +5,8 @@ import { errorCode } from '../api/errors';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
 import StudentClassesSection from './StudentClassesSection';
-import { describeStudentFailure, duplicateHint, studentNameProblem, type Student, type StudentAction, type StudentResult } from './students';
+import StudentLeaveSection from './StudentLeaveSection';
+import { describeStudentFailure, duplicateHint, studentNameProblem, today as deviceToday, type Student, type StudentAction, type StudentResult } from './students';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -15,18 +16,21 @@ interface Props {
   onBack: () => void;
   /** Die Schüler/in wurde gelöscht; die Seite geht zur Liste zurück und zeigt die Meldung. */
   onDeleted: (message: string) => void;
+  /** Heutiger Tag (Gerät); nur für Tests austauschbar. */
+  today?: string;
 }
 
 /** Eine Schüler/in, die es nicht mehr gibt (404), statt eines Ladefehlers. */
 const GONE = 'gone';
 
 /**
- * Detailansicht einer Schüler/in (Tickets #72, #73): Name, Geburtsdatum, die Klassenhistorie mit „Klasse wechseln“, der Hinweis auf mögliche Dubletten und, mit
+ * Detailansicht einer Schüler/in (Tickets #72, #73, #75): Name, Geburtsdatum, Status mit Austritt, Rücknahme und Rückkehr
+ * ({@link StudentLeaveSection}), die Klassenhistorie mit „Klasse wechseln“, der Hinweis auf mögliche Dubletten und, mit
  * `students.manage`, die Namensänderung (nur Vor- und Nachname, Kennung und Geburtsdatum bleiben) und das endgültige Löschen
  * (mit Bestätigung). Ob die Schüler/in schon eine Mitgliedschaft hatte und deshalb bleibt, entscheidet allein die API
  * (`student_linked`).
  */
-export default function StudentDetail({ apiClient, studentId, canManage, onBack, onDeleted }: Props) {
+export default function StudentDetail({ apiClient, studentId, canManage, onBack, onDeleted, today = deviceToday() }: Props) {
   const [deleting, setDeleting] = useState(false);
 
   const fetchStudent = useCallback(async (): Promise<StudentResult | typeof GONE> => {
@@ -43,6 +47,27 @@ export default function StudentDetail({ apiClient, studentId, canManage, onBack,
 
   const student = data === null || data === GONE ? null : data.student;
   const duplicate = data === null || data === GONE ? undefined : duplicateHint(data.possible_duplicates);
+  const leaves = data === null || data === GONE ? [] : (data.leaves ?? []);
+  // Ein Austritt aendert die Klassenhistorie: der Abschnitt laedt mit jedem neuen Stand der Austritte neu.
+  const leavesKey = leaves.map((l) => `${l.id}:${l.last_day}:${l.returns_on ?? ''}`).join('|');
+
+  const leave = (target: Student, lastDay: string) =>
+    run('leave', async () => {
+      await apiClient.post(`/api/students/${target.id}/leave`, { last_day: lastDay });
+      return `Austritt gespeichert: letzter Tag an der Schule ist der ${formatDay(lastDay)}.`;
+    });
+
+  const withdraw = (target: Student) =>
+    run('withdraw', async () => {
+      await apiClient.post(`/api/students/${target.id}/withdraw-leave`);
+      return 'Der Austritt wurde zurückgenommen.';
+    });
+
+  const comeBack = (target: Student, returnsOn: string) =>
+    run('return', async () => {
+      await apiClient.post(`/api/students/${target.id}/return`, { returns_on: returnsOn });
+      return `Rückkehr gespeichert: ab ${formatDay(returnsOn)} wieder aktiv.`;
+    });
 
   const save = (target: Student, first: string, last: string) =>
     run('update', async () => {
@@ -88,7 +113,18 @@ export default function StudentDetail({ apiClient, studentId, canManage, onBack,
             </dl>
             {duplicate && <p>{duplicate}</p>}
           </Card>
-          <StudentClassesSection apiClient={apiClient} studentId={student.id} canManage={canManage} />
+          <StudentLeaveSection
+            key={`leave-${leavesKey}`}
+            student={student}
+            leaves={leaves}
+            canManage={canManage}
+            busy={busy}
+            today={today}
+            onLeave={(day) => void leave(student, day)}
+            onWithdraw={() => void withdraw(student)}
+            onReturn={(day) => void comeBack(student, day)}
+          />
+          <StudentClassesSection key={`classes-${leavesKey}`} apiClient={apiClient} studentId={student.id} canManage={canManage} today={today} />
           {canManage && (
             <>
               <NameForm key={`${student.id}-${student.first_name}-${student.last_name}`} student={student} busy={busy} onSubmit={(first, last) => void save(student, first, last)} />

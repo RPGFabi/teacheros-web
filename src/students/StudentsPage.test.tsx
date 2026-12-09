@@ -5,7 +5,7 @@ import StudentsPage from './StudentsPage';
 import { PER_PAGE } from './students';
 import { fakeClient, type FakeCall } from '../test/fakeHttp';
 
-const student = (id: string, first: string, last: string, birth: string | null = null) => ({ id, first_name: first, last_name: last, birth_date: birth });
+const student = (id: string, first: string, last: string, birth: string | null = null, status: 'active' | 'left' = 'active') => ({ id, first_name: first, last_name: last, birth_date: birth, status });
 
 const ALL = [student('s1', 'Anna', 'Müller', '2012-05-17'), student('s2', 'Ben', 'Müller'), student('s3', 'Cem', 'Zander', '2011-01-02')];
 
@@ -19,7 +19,8 @@ function setup({ canManage = true, initial = ALL, extra = {} }: { canManage?: bo
       const q = String(call.params?.q ?? '').toLowerCase();
       const per = Number(call.params?.per_page);
       const page = Number(call.params?.page);
-      const hits = students.filter((s) => `${s.first_name} ${s.last_name}`.toLowerCase().includes(q));
+      const status = String(call.params?.status ?? 'active');
+      const hits = students.filter((s) => `${s.first_name} ${s.last_name}`.toLowerCase().includes(q) && (status === 'all' || s.status === status));
       return { data: { students: hits.slice((page - 1) * per, page * per), page, per_page: per, total: hits.length } };
     },
     'POST /api/students': (call: FakeCall) => {
@@ -35,6 +36,34 @@ function setup({ canManage = true, initial = ALL, extra = {} }: { canManage?: bo
 }
 
 const lastNames = () => screen.getAllByRole('rowheader').map((h) => h.textContent);
+
+describe('Schueler/innen: Status-Filter', () => {
+  it('zeigt standardmaessig die aktiven, auf Wunsch die ausgetretenen oder alle, mit Status je Zeile', async () => {
+    const { reads } = setup({ initial: [...ALL, student('s4', 'Dora', 'Klein', null, 'left')] });
+
+    expect(await screen.findByRole('rowheader', { name: 'Zander' })).toBeInTheDocument();
+    expect(screen.queryByRole('rowheader', { name: 'Klein' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('rowheader', { name: 'Zander' }).closest('tr')!).getByText('aktiv')).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'left');
+    const row = (await screen.findByRole('rowheader', { name: 'Klein' })).closest('tr')!;
+    expect(within(row).getByText('ausgetreten')).toBeInTheDocument();
+    expect(lastNames()).toEqual(['Klein']);
+    expect(reads().at(-1)?.params).toEqual({ status: 'left', page: 1, per_page: PER_PAGE });
+
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'all');
+    await waitFor(() => expect(lastNames()).toEqual(['Müller', 'Müller', 'Zander', 'Klein']));
+  });
+
+  it('sagt, wenn es keine ausgetretenen gibt', async () => {
+    setup();
+
+    await screen.findByRole('rowheader', { name: 'Zander' });
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'left');
+
+    expect(await screen.findByText('Es gibt keine ausgetretenen Schüler/innen.')).toBeInTheDocument();
+  });
+});
 
 describe('Schueler/innen: Liste', () => {
   it('zeigt einen Ladehinweis und listet die Schueler/innen in der Reihenfolge der API', async () => {
@@ -60,7 +89,7 @@ describe('Schueler/innen: Liste', () => {
   it('sagt, wenn es noch keine Schueler/innen gibt', async () => {
     setup({ initial: [] });
 
-    expect(await screen.findByText('Es gibt noch keine Schüler/innen.')).toBeInTheDocument();
+    expect(await screen.findByText('Es gibt keine aktiven Schüler/innen.')).toBeInTheDocument();
   });
 
   it('zeigt bei einem Ladefehler eine Meldung und laedt auf Wunsch erneut', async () => {
@@ -90,7 +119,7 @@ describe('Schueler/innen: Suche', () => {
     const { reads } = setup();
     await screen.findByRole('rowheader', { name: 'Zander' });
 
-    expect(reads()[0].params).toEqual({ page: 1, per_page: PER_PAGE });
+    expect(reads()[0].params).toEqual({ status: 'active', page: 1, per_page: PER_PAGE });
   });
 
   it('sucht nach dem Namen, meldet, wenn nichts passt, und setzt die Suche zurueck', async () => {
@@ -101,7 +130,7 @@ describe('Schueler/innen: Suche', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Suchen' }));
 
     await waitFor(() => expect(lastNames()).toEqual(['Zander']));
-    expect(reads().at(-1)?.params).toEqual({ q: 'zand', page: 1, per_page: PER_PAGE });
+    expect(reads().at(-1)?.params).toEqual({ q: 'zand', status: 'active', page: 1, per_page: PER_PAGE });
 
     await userEvent.clear(screen.getByLabelText('Namenssuche'));
     await userEvent.type(screen.getByLabelText('Namenssuche'), 'nichtda');
@@ -111,7 +140,7 @@ describe('Schueler/innen: Suche', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Zurücksetzen' }));
 
     await waitFor(() => expect(lastNames()).toHaveLength(3));
-    expect(reads().at(-1)?.params).toEqual({ page: 1, per_page: PER_PAGE });
+    expect(reads().at(-1)?.params).toEqual({ status: 'active', page: 1, per_page: PER_PAGE });
     expect(screen.getByLabelText('Namenssuche')).toHaveValue('');
   });
 });
@@ -135,7 +164,7 @@ describe('Schueler/innen: Seiten', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Nächste Seite' }));
     await screen.findByRole('rowheader', { name: `N${String(PER_PAGE).padStart(3, '0')}` });
-    expect(reads().at(-1)?.params).toEqual({ page: 2, per_page: PER_PAGE });
+    expect(reads().at(-1)?.params).toEqual({ status: 'active', page: 2, per_page: PER_PAGE });
     expect(screen.getByText(`Seite 2 von 3 (${many.length} Schüler/innen)`)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Nächste Seite' }));
@@ -144,7 +173,7 @@ describe('Schueler/innen: Seiten', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Vorherige Seite' }));
     await screen.findByRole('rowheader', { name: `N${String(PER_PAGE).padStart(3, '0')}` });
-    expect(reads().at(-1)?.params).toEqual({ page: 2, per_page: PER_PAGE });
+    expect(reads().at(-1)?.params).toEqual({ status: 'active', page: 2, per_page: PER_PAGE });
   });
 
   it('beginnt bei einer neuen Suche wieder auf Seite 1', async () => {
@@ -156,7 +185,7 @@ describe('Schueler/innen: Seiten', () => {
     await userEvent.type(screen.getByLabelText('Namenssuche'), 'max');
     await userEvent.click(screen.getByRole('button', { name: 'Suchen' }));
 
-    await waitFor(() => expect(reads().at(-1)?.params).toEqual({ q: 'max', page: 1, per_page: PER_PAGE }));
+    await waitFor(() => expect(reads().at(-1)?.params).toEqual({ q: 'max', status: 'active', page: 1, per_page: PER_PAGE }));
   });
 });
 

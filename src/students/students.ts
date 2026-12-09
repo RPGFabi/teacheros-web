@@ -7,6 +7,26 @@ export interface Student {
   last_name: string;
   /** Kalendertag `JJJJ-MM-TT` oder `null`, wenn keiner bekannt ist. */
   birth_date: string | null;
+  /** Status heute, allein aus dem Datum der Austritte (Ticket #75): `active` oder `left`. */
+  status: StudentStatus;
+}
+
+/** Status einer Schüler/in (Glossar: Austritt): _aktiv_ oder _ausgetreten_. */
+export type StudentStatus = 'active' | 'left';
+
+/** Filter der Liste: nach Status heute, oder alle. */
+export type StudentStatusFilter = StudentStatus | 'all';
+
+export const STATUS_LABEL: Record<StudentStatus, string> = { active: 'aktiv', left: 'ausgetreten' };
+
+/**
+ * Ein Austritt (Ticket #75): `last_day` ist der Stichtag (letzter Tag an der Schule), `returns_on` nach einer Rückkehr ihr erster
+ * Tag zurück. Ausgetreten ist die Schüler/in vom Tag nach dem Stichtag bis zum Tag vor der Rückkehr.
+ */
+export interface StudentLeave {
+  id: string;
+  last_day: string;
+  returns_on: string | null;
 }
 
 /** Antwort von `GET /api/students`: eine Seite, nach Nachname, dann Vorname. */
@@ -17,11 +37,45 @@ export interface StudentPage {
   total: number;
 }
 
-/** Antwort von `GET /api/students/:id`, `POST /api/students` und `POST /api/students/:id/update`. */
+/** Antwort von `GET /api/students/:id`, `POST /api/students`, `POST /api/students/:id/update` und den Austritts-Aktionen. */
 export interface StudentResult {
   student: Student;
   /** Kennungen anderer Schüler/innen mit gleichem Namen und Geburtsdatum: nur ein Hinweis, nie eine Ablehnung. */
   possible_duplicates: string[];
+  /** Die Austritte als Historie, der älteste zuerst (Ticket #75). */
+  leaves: StudentLeave[];
+}
+
+/**
+ * Was mit dem Austritt gerade möglich ist: `none` (kein offener Austritt, „Austritt“), `planned` (Stichtag heute oder später,
+ * „Austritt zurücknehmen“) oder `left` (wirksam, „Rückkehr“). Der offene Austritt ist der ohne Rückkehr.
+ */
+export type LeaveState = { kind: 'none' } | { kind: 'planned' | 'left'; leave: StudentLeave };
+
+export function leaveState(leaves: StudentLeave[], todayValue: string = today()): LeaveState {
+  const open = leaves.find((l) => l.returns_on === null);
+  if (open === undefined) {
+    return { kind: 'none' };
+  }
+  return { kind: open.last_day >= todayValue ? 'planned' : 'left', leave: open };
+}
+
+/** Der Tag nach `day` (`JJJJ-MM-TT`). */
+export function nextDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Hinweis zu einem Stichtag oder ersten Tag zurück oder `undefined`: Pflicht und frühestens heute. */
+export function leaveDateProblem(value: string, todayValue: string = today()): string | undefined {
+  if (value === '') {
+    return 'Bitte geben Sie einen Tag an.';
+  }
+  if (value < todayValue) {
+    return 'Der Tag kann frühestens heute sein.';
+  }
+  return undefined;
 }
 
 /** Einträge je Seite der Liste (die API erlaubt bis 200, Standard 50). */
@@ -92,7 +146,7 @@ export function studentFormProblem(firstName: string, lastName: string, birthDat
 }
 
 /** Aktionen auf Schüler/innen; bestimmt den allgemeinen Fehlertext, wenn kein Code passt. */
-export type StudentAction = 'create' | 'update' | 'delete';
+export type StudentAction = 'create' | 'update' | 'delete' | 'leave' | 'withdraw' | 'return';
 
 /** Texte für die Fehler der Schüler/innen-Aktionen (`{error, code}`). */
 const FAILURE_TEXTS: FailureTexts<StudentAction> = {
@@ -100,12 +154,22 @@ const FAILURE_TEXTS: FailureTexts<StudentAction> = {
     forbidden: 'Dafür fehlt Ihnen das Recht „Schüler/innen verwalten“.',
     invalid_request: `Bitte geben Sie einen Vornamen und einen Nachnamen mit je 1 bis ${MAX_NAME_LENGTH} Zeichen an. Ein Geburtsdatum darf nicht in der Zukunft liegen.`,
     student_not_found: 'Die Schüler/in gibt es nicht mehr. Die Liste wurde neu geladen.',
-    student_linked: 'Die Schüler/in hatte schon eine Mitgliedschaft (Klasse oder Fachgruppe) und wird deshalb nicht gelöscht.'
+    student_linked: 'Die Schüler/in hatte schon eine Mitgliedschaft (Klasse oder Fachgruppe) und wird deshalb nicht gelöscht.',
+    leave_date_in_past: 'Der Stichtag liegt in der Vergangenheit. Er ist der letzte Tag an der Schule und kann frühestens heute sein.',
+    leave_before_return: 'Der Stichtag liegt vor der Rückkehr. Er muss ein Tag sein, an dem die Schüler/in wieder an der Schule ist.',
+    student_leave_planned: 'Für die Schüler/in ist schon ein Austritt geplant. Er lässt sich bis zum Stichtag zurücknehmen.',
+    student_already_left: 'Die Schüler/in ist bereits ausgetreten. Für ihre Rückkehr nutzen Sie bitte „Rückkehr“.',
+    student_no_planned_leave: 'Für die Schüler/in ist kein Austritt geplant.',
+    student_not_left: 'Die Schüler/in ist nicht ausgetreten.',
+    return_date_in_past: 'Der erste Tag zurück liegt in der Vergangenheit. Er kann frühestens heute sein.'
   },
   fallback: {
     create: 'Die Schüler/in konnte nicht angelegt werden. Bitte versuchen Sie es erneut.',
     update: 'Der Name konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
-    delete: 'Die Schüler/in konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.'
+    delete: 'Die Schüler/in konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.',
+    leave: 'Der Austritt konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
+    withdraw: 'Der Austritt konnte nicht zurückgenommen werden. Bitte versuchen Sie es erneut.',
+    return: 'Die Rückkehr konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.'
   }
 };
 
