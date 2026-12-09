@@ -347,3 +347,45 @@ describe('Menuepunkt Fachgruppen (Ticket #64, Rechte aus GET /api/me)', () => {
     expect(screen.queryByRole('link', { name: 'Fachgruppen' })).not.toBeInTheDocument();
   });
 });
+
+describe('Menuepunkt Schueler/innen (Ticket #72, Rechte aus GET /api/me)', () => {
+  const ME = (permissions: string[]) => ({
+    account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
+    permissions,
+    modules: ['core'],
+    session: { used_mfa: false, expires_at: '2026-11-17T12:00:00+00:00' }
+  });
+  const open = async (permissions: string[]) => {
+    const { client, calls } = fakeClient({
+      'GET /api/me': { data: ME(permissions) },
+      'GET /api/students': { data: { students: [], page: 1, per_page: 25, total: 0 } }
+    });
+    render(<App apiClient={client} />);
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Schüler/innen' }));
+    return calls;
+  };
+
+  it('zeigt Schueler/innen mit nur students.view und oeffnet die Seite ohne Anlegen-Formular', async () => {
+    const calls = await open(['students.view']);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Schüler/innen' })).toBeInTheDocument();
+    expect(await screen.findByText('Es gibt noch keine Schüler/innen.')).toBeInTheDocument();
+    expect(calls.some((c) => c.url === '/api/students')).toBe(true);
+    expect(screen.queryByRole('form', { name: 'Schüler/in anlegen' })).not.toBeInTheDocument();
+  });
+
+  it('zeigt das Anlegen-Formular mit students.manage', async () => {
+    await open(['students.view', 'students.manage']);
+
+    expect(await screen.findByRole('form', { name: 'Schüler/in anlegen' })).toBeInTheDocument();
+  });
+
+  it.each([[[]], [['students.manage']], [['classes.view', 'subjects.view']]])('blendet Schueler/innen ohne students.view aus (Rechte: %j)', async (permissions) => {
+    const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
+    render(<App apiClient={client} />);
+
+    await screen.findByRole('link', { name: 'Mein Konto' });
+    expect(screen.queryByRole('link', { name: 'Schüler/innen' })).not.toBeInTheDocument();
+  });
+});

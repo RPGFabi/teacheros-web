@@ -10,6 +10,7 @@ import ClassesPage from './classes/ClassesPage';
 import SubjectsPage from './subjects/SubjectsPage';
 import SchoolSettingsPage from './school-settings/SchoolSettingsPage';
 import TeachingGroupsPage from './teaching-groups/TeachingGroupsPage';
+import StudentsPage from './students/StudentsPage';
 import SchoolYearsPage from './school-years/SchoolYearsPage';
 import MfaEnrollmentPage from './auth/MfaEnrollmentPage';
 import { apiClient as defaultApiClient, authClient as defaultAuthClient } from './api/clients';
@@ -128,6 +129,8 @@ export default function App({
           canManage={hasPermission(me, 'teaching_groups.manage')}
           canManageAssignments={hasPermission(me, 'teacher_assignments.manage')}
         />
+      ) : portal.id === 'students' ? (
+        <StudentsPage apiClient={apiClient} canManage={hasPermission(me, 'students.manage')} />
       ) : (
         <main className="content">
           <h1>{portal.label}</h1>
