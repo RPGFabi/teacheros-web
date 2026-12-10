@@ -2,7 +2,7 @@ import type { Me } from '../account/AccountPage';
 import { ADMINISTRATION_PERMISSIONS, hasPermission } from '../account/permissions';
 import { isModuleActive, type ModuleId } from './modules';
 
-export type PortalId = 'teacher' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'account';
+export type PortalId = 'teacher' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'students' | 'account';
 
 export interface Portal {
   id: PortalId;
@@ -92,6 +92,13 @@ export const portals: Portal[] = [
     path: '#/fachgruppen',
     description: 'Fachgruppen je Schuljahr.',
     requires: 'teaching_groups.view'
+  },
+  {
+    id: 'students',
+    label: 'Schüler/innen',
+    path: '#/schueler',
+    description: 'Schüler/innen der Schulinstanz.',
+    requires: 'students.view'
   },
   {
     id: 'account',
