@@ -23,7 +23,7 @@ const schoolClass = (id: string, name: string) => ({ id, grade_level: 7, name, a
 function setup({ canManage = true, history = [membership('m1', 'c1', '7a'), membership('m0', 'c0', '6a', { starts_on: '2025-09-15', ends_on: '2026-07-30', last_day: '2026-07-30', status: 'ended', class: { id: 'c0', grade_level: 6, name: '6a', archived: false, school_year: { id: 'y0', name: '2025/26' } } })], extra = {} }: { canManage?: boolean; history?: unknown[]; extra?: Parameters<typeof fakeClient>[0] } = {}) {
   const { client, calls } = fakeClient({
     [`GET ${MEMBERSHIPS_ENDPOINT}`]: { data: { class_memberships: history } },
-    'GET /api/classes/selectable': { data: { classes: [schoolClass('c1', '7a'), schoolClass('c2', '7b')] } },
+    [`GET ${MEMBERSHIPS_ENDPOINT}/m1/change-targets`]: { data: { classes: [schoolClass('c2', '7b')] } },
     [`POST ${MEMBERSHIPS_ENDPOINT}/m1/change`]: {
       status: 201,
       data: { ended: membership('m1', 'c1', '7a', { ends_on: '2026-11-30' }), class_membership: membership('m2', 'c2', '7b', { starts_on: '2026-12-01', status: 'upcoming' }) }
@@ -58,7 +58,8 @@ describe('Schueler/in: Klassen', () => {
     const form = within(await screen.findByRole('form', { name: 'Klasse wechseln' }));
     const select = await form.findByLabelText('Neue Klasse');
     expect(within(select).queryByRole('option', { name: '7a' })).not.toBeInTheDocument();
-    expect(calls.find((c) => c.url === '/api/classes/selectable')?.params).toEqual({ school_year_id: 'y1' });
+    expect(calls.some((c) => c.url === `${MEMBERSHIPS_ENDPOINT}/m1/change-targets`)).toBe(true);
+    expect(calls.some((c) => c.url === '/api/classes/selectable')).toBe(false);
 
     await userEvent.selectOptions(select, 'c2');
     await userEvent.type(form.getByLabelText('Stichtag (erster Tag in der neuen Klasse)'), '2026-12-01');
