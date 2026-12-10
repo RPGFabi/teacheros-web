@@ -11,6 +11,8 @@ import ClassesPage from './classes/ClassesPage';
 import SubjectsPage from './subjects/SubjectsPage';
 import SchoolSettingsPage from './school-settings/SchoolSettingsPage';
 import TeachingGroupsPage from './teaching-groups/TeachingGroupsPage';
+import StudentsPage from './students/StudentsPage';
+import TeachingPage from './teaching/TeachingPage';
 import SchoolYearsPage from './school-years/SchoolYearsPage';
 import MfaEnrollmentPage from './auth/MfaEnrollmentPage';
 import { apiClient as defaultApiClient, authClient as defaultAuthClient } from './api/clients';
@@ -112,7 +114,7 @@ export default function App({
           canManageClasses={hasPermission(me, 'classes.manage')}
         />
       ) : portal.id === 'classes' ? (
-        <ClassesPage apiClient={apiClient} canManage={hasPermission(me, 'classes.manage')} canManageAssignments={hasPermission(me, 'teacher_assignments.manage')} />
+        <ClassesPage apiClient={apiClient} canManage={hasPermission(me, 'classes.manage')} canManageAssignments={hasPermission(me, 'teacher_assignments.manage')} canViewStudents={hasPermission(me, 'students.view')} canManageStudents={hasPermission(me, 'students.manage')} />
       ) : portal.id === 'subjects' ? (
         <SubjectsPage apiClient={apiClient} canManage={hasPermission(me, 'subjects.manage')} />
       ) : portal.id === 'school-settings' ? (
@@ -122,7 +124,13 @@ export default function App({
           apiClient={apiClient}
           canManage={hasPermission(me, 'teaching_groups.manage')}
           canManageAssignments={hasPermission(me, 'teacher_assignments.manage')}
+          canViewStudents={hasPermission(me, 'students.view')}
+          canManageStudents={hasPermission(me, 'students.manage')}
         />
+      ) : portal.id === 'teaching' ? (
+        <TeachingPage apiClient={apiClient} />
+      ) : portal.id === 'students' ? (
+        <StudentsPage apiClient={apiClient} canManage={hasPermission(me, 'students.manage')} />
       ) : (
         <main className="content">
           <h1>{portal.label}</h1>
