@@ -11,6 +11,7 @@ import SubjectsPage from './subjects/SubjectsPage';
 import SchoolSettingsPage from './school-settings/SchoolSettingsPage';
 import TeachingGroupsPage from './teaching-groups/TeachingGroupsPage';
 import StudentsPage from './students/StudentsPage';
+import TeachingPage from './teaching/TeachingPage';
 import SchoolYearsPage from './school-years/SchoolYearsPage';
 import MfaEnrollmentPage from './auth/MfaEnrollmentPage';
 import { apiClient as defaultApiClient, authClient as defaultAuthClient } from './api/clients';
@@ -131,6 +132,8 @@ export default function App({
           canViewStudents={hasPermission(me, 'students.view')}
           canManageStudents={hasPermission(me, 'students.manage')}
         />
+      ) : portal.id === 'teaching' ? (
+        <TeachingPage apiClient={apiClient} />
       ) : portal.id === 'students' ? (
         <StudentsPage apiClient={apiClient} canManage={hasPermission(me, 'students.manage')} />
       ) : (
