@@ -85,7 +85,7 @@ export default function TeachingPage({ apiClient }: Props) {
                       </th>
                       <td data-label="Schuljahr">{l.class.school_year.name}</td>
                       <td data-label="Zeitraum">{periodText(l)}</td>
-                      <td>
+                      <td data-label="Schüler/innen">
                         <Button variant="secondary" onClick={() => open({ kind: 'class', id: l.class.id, label: `die Klasse ${l.class.name}` })}>
                           Schüler/innen der Klasse {l.class.name}
                         </Button>
@@ -121,7 +121,7 @@ export default function TeachingPage({ apiClient }: Props) {
                       <td data-label="Klassen">{a.teaching_group.classes.map((c) => c.name).join(', ') || '–'}</td>
                       <td data-label="Schuljahr">{a.teaching_group.school_year.name}</td>
                       <td data-label="Zeitraum">{periodText(a)}</td>
-                      <td>
+                      <td data-label="Schüler/innen">
                         <Button variant="secondary" onClick={() => open({ kind: 'teaching-group', id: a.teaching_group.id, label: `die Fachgruppe ${a.teaching_group.name}` })}>
                           Schüler/innen der Fachgruppe {a.teaching_group.name}
                         </Button>
