@@ -12,6 +12,9 @@ interface Props {
   canManage: boolean;
   /** Recht `teacher_assignments.manage` (Ticket #67): Lehrkräfte in der Detailansicht zuordnen, beenden, löschen. Standard: nein. */
   canManageAssignments?: boolean;
+  /** Rechte `students.view`/`students.manage` (Ticket #74): Abschnitt „Mitglieder“ in der Detailansicht. Standard: nein. */
+  canViewStudents?: boolean;
+  canManageStudents?: boolean;
 }
 
 /**
@@ -20,7 +23,7 @@ interface Props {
  * anlegen und in einer Detailansicht mit ihren Klassen oeffnen. Nutzbar mit nur `teaching_groups.view`: Schuljahre, Faecher
  * und Klassen kommen von den Endpunkten der Fachgruppen, nicht von denen der Schuljahre, Faecher und Klassen.
  */
-export default function TeachingGroupsPage({ apiClient, canManage, canManageAssignments = false }: Props) {
+export default function TeachingGroupsPage({ apiClient, canManage, canManageAssignments = false, canViewStudents = false, canManageStudents = false }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
 
@@ -34,7 +37,7 @@ export default function TeachingGroupsPage({ apiClient, canManage, canManageAssi
   const selected = years?.find((y) => y.id === selectedId);
 
   if (openGroupId !== null) {
-    return <TeachingGroupDetail key={openGroupId} apiClient={apiClient} id={openGroupId} canManageAssignments={canManageAssignments} onBack={() => setOpenGroupId(null)} />;
+    return <TeachingGroupDetail key={openGroupId} apiClient={apiClient} id={openGroupId} canManageAssignments={canManageAssignments} canViewStudents={canViewStudents} canManageStudents={canManageStudents} onBack={() => setOpenGroupId(null)} />;
   }
 
   return (
