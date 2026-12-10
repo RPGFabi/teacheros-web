@@ -2,7 +2,7 @@ import type { Me } from '../account/AccountPage';
 import { ADMINISTRATION_PERMISSIONS, hasPermission } from '../account/permissions';
 import { isModuleActive, type ModuleId } from './modules';
 
-export type PortalId = 'teacher' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'account';
+export type PortalId = 'teacher' | 'teaching' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'students' | 'account';
 
 export interface Portal {
   id: PortalId;
@@ -37,6 +37,13 @@ export const portals: Portal[] = [
     label: 'Lehrkräfteportal',
     path: '#/lehrkraefte',
     description: 'Unterricht, Bewertung und Planung für Lehrkräfte.'
+  },
+  {
+    id: 'teaching',
+    label: 'Mein Unterricht',
+    path: '#/unterricht',
+    description: 'Ihre heute gültigen Klassenleitungen und Fachgruppen mit ihren Schüler/innen.',
+    requires: 'teaching.view'
   },
   {
     id: 'admin',
@@ -92,6 +99,13 @@ export const portals: Portal[] = [
     path: '#/fachgruppen',
     description: 'Fachgruppen je Schuljahr.',
     requires: 'teaching_groups.view'
+  },
+  {
+    id: 'students',
+    label: 'Schüler/innen',
+    path: '#/schueler',
+    description: 'Schüler/innen der Schulinstanz.',
+    requires: 'students.view'
   },
   {
     id: 'account',
