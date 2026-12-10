@@ -370,7 +370,7 @@ describe('Menuepunkt Schueler/innen (Ticket #72, Rechte aus GET /api/me)', () =>
     const calls = await open(['students.view']);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Schüler/innen' })).toBeInTheDocument();
-    expect(await screen.findByText('Es gibt noch keine Schüler/innen.')).toBeInTheDocument();
+    expect(await screen.findByText('Es gibt keine aktiven Schüler/innen.')).toBeInTheDocument();
     expect(calls.some((c) => c.url === '/api/students')).toBe(true);
     expect(screen.queryByRole('form', { name: 'Schüler/in anlegen' })).not.toBeInTheDocument();
   });

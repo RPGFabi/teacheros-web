@@ -37,14 +37,26 @@ export interface ClassAdditionResult {
 
 export type GroupMembershipAction = 'create' | 'from-class' | 'end' | 'delete';
 
-/** Rückmeldung nach dem Sammelhinzufügen: wie viele neu, wer übersprungen wurde (Namen wie in der Liste: „Nachname, Vorname“; die API sortiert nach Nachname). */
+/** Gründe, aus denen das Sammelhinzufügen jemanden überspringt (`skipped[].reason`). */
+const SKIP_REASONS: Record<string, string> = {
+  already_member: 'schon Mitglied',
+  student_inactive: 'ausgetreten',
+  membership_after_leave: 'Austritt geplant'
+};
+
+/**
+ * Rückmeldung nach dem Sammelhinzufügen: wie viele neu, wer aus welchem Grund übersprungen wurde (Namen wie in der Liste:
+ * „Nachname, Vorname“; die API sortiert nach Nachname).
+ */
 export function classAdditionText(className: string, result: ClassAdditionResult): string {
   const added = result.added.length === 1 ? '1 Schüler/in' : `${result.added.length} Schüler/innen`;
-  const text = `Aus der Klasse ${className}: ${added} aufgenommen.`;
-  if (result.skipped.length === 0) {
-    return text;
+  const parts = [`Aus der Klasse ${className}: ${added} aufgenommen.`];
+  const reasons = [...new Set(result.skipped.map((s) => s.reason))];
+  for (const reason of reasons) {
+    const names = result.skipped.filter((s) => s.reason === reason).map((s) => `${s.student.last_name}, ${s.student.first_name}`);
+    parts.push(`Übersprungen (${SKIP_REASONS[reason] ?? 'nicht möglich'}): ${names.join('; ')}.`);
   }
-  return `${text} Übersprungen (schon Mitglied): ${result.skipped.map((s) => `${s.student.last_name}, ${s.student.first_name}`).join('; ')}.`;
+  return parts.join(' ');
 }
 
 /** Hinweis zum Formular „Alle aus Klasse hinzufügen“ oder `undefined`: eine Klasse ist Pflicht. */
@@ -56,6 +68,8 @@ const FAILURE_TEXTS: FailureTexts<GroupMembershipAction> = {
   codes: {
     forbidden: 'Dafür fehlt Ihnen das Recht „Schüler/innen verwalten“.',
     student_not_in_teaching_group_class: 'Die Schüler/in gehört am ersten Tag keiner Klasse der Fachgruppe an. Bitte zuerst die Klassenmitgliedschaft anlegen oder einen anderen Beginn wählen.',
+    student_inactive: 'An mindestens einem dieser Tage ist die Schüler/in ausgetreten. Mitgliedschaften sind nur an Tagen möglich, an denen sie an der Schule ist.',
+    membership_after_leave: 'Für die Schüler/in ist ein Austritt geplant. Die Mitgliedschaft darf nicht über den Stichtag hinausreichen; bitte geben Sie ein Ende bis spätestens zum Stichtag an.',
     teaching_group_membership_overlap: 'Die Schüler/in gehört der Fachgruppe an mindestens einem dieser Tage schon an.',
     teaching_group_archived: 'Die Fachgruppe ist archiviert. Ihr lässt sich niemand neu zuordnen.',
     teaching_group_not_found: 'Die Fachgruppe gibt es nicht mehr.',

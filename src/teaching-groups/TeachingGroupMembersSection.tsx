@@ -6,7 +6,7 @@ import type { SchoolClass } from '../classes/classes';
 import { canDelete, canEnd, statusLabel, validityText } from '../shared/assignments/assignments';
 import { useResource } from '../shared/useResource';
 import type { Student } from '../students/students';
-import { today as deviceToday } from '../students/students';
+import { candidateLabel, today as deviceToday } from '../students/students';
 import {
   GROUP_MEMBERSHIPS_ENDPOINT,
   classAdditionProblem,
@@ -87,7 +87,7 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
     event.preventDefault();
     setSearchError(false);
     try {
-      const { data } = await apiClient.get<{ students: Student[] }>('/api/students', { params: { q: search, per_page: CANDIDATE_LIMIT } });
+      const { data } = await apiClient.get<{ students: Student[] }>('/api/students', { params: { q: search, status: 'all', per_page: CANDIDATE_LIMIT } });
       setCandidates(data.students);
       setStudentId('');
     } catch {
@@ -184,7 +184,7 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
                   id={`${formId}-student`}
                   value={studentId}
                   placeholder="Schüler/in wählen"
-                  options={candidates.map((s) => ({ value: s.id, label: `${s.last_name}, ${s.first_name}` }))}
+                  options={candidates.map((s) => ({ value: s.id, label: candidateLabel(s) }))}
                   onChange={(e) => setStudentId(e.target.value)}
                 />
               </FormField>

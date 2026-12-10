@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Button, Card, FormField, TextInput } from '@hoelzle/react-ui';
+import { Button, Card, Chip, FormField, Select, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
 import StudentDetail from './StudentDetail';
-import { describeStudentFailure, duplicateHint, PER_PAGE, studentFormProblem, type StudentAction, type StudentPage, type StudentResult } from './students';
+import { describeStudentFailure, duplicateHint, PER_PAGE, STATUS_LABEL, studentFormProblem, type StudentAction, type StudentPage, type StudentResult, type StudentStatusFilter } from './students';
+
+const EMPTY_TEXT: Record<StudentStatusFilter, string> = {
+  active: 'Es gibt keine aktiven Schüler/innen.',
+  left: 'Es gibt keine ausgetretenen Schüler/innen.',
+  all: 'Es gibt noch keine Schüler/innen.'
+};
 
 interface Props {
   apiClient: AxiosInstance;
@@ -14,7 +20,7 @@ interface Props {
 
 /**
  * Seite „Schüler/innen“ (Ticket #72): die Schüler/innen der Schulinstanz, seitenweise nach Nachname, dann Vorname, mit
- * Namenssuche und, mit `students.manage`, dem Anlegen mit Vor- und Nachnamen und optionalem Geburtsdatum. Ein Klick auf
+ * Namenssuche, dem Filter aktiv/ausgetreten/alle (Standard aktiv, Ticket #75) und, mit `students.manage`, dem Anlegen mit Vor- und Nachnamen und optionalem Geburtsdatum. Ein Klick auf
  * „Details“ öffnet die Detailansicht ({@link StudentDetail}) mit Namensänderung und Löschen. Gleicher Name und gleiches
  * Geburtsdatum ergeben nur einen Hinweis. Suche und Seiten laufen über die API; die Tabelle wird auf dem Smartphone per CSS zu
  * Karten (`data-label` je Zelle).
@@ -22,6 +28,7 @@ interface Props {
 export default function StudentsPage({ apiClient, canManage }: Props) {
   const [searchText, setSearchText] = useState('');
   const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<StudentStatusFilter>('active');
   const [page, setPage] = useState(1);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -30,9 +37,9 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
   const [flash, setFlash] = useState<string | null>(null);
 
   const fetchStudents = useCallback(async () => {
-    const params = query === '' ? { page, per_page: PER_PAGE } : { q: query, page, per_page: PER_PAGE };
+    const params = query === '' ? { status, page, per_page: PER_PAGE } : { q: query, status, page, per_page: PER_PAGE };
     return (await apiClient.get<StudentPage>('/api/students', { params })).data;
-  }, [apiClient, query, page]);
+  }, [apiClient, query, status, page]);
   // Schreibzugriffe laden danach immer neu, auch nach einem Fehler: die Liste kann sich inzwischen geändert haben.
   const { data, loadError, reload: load, busy, notice, error, run } = useResource<StudentPage, StudentAction>(fetchStudents, describeStudentFailure);
 
@@ -58,6 +65,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
     setSearchText('');
     setPage(1);
     setQuery('');
+    setStatus('active');
   };
 
   const submit = async (event: FormEvent) => {
@@ -135,6 +143,21 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
           <FormField label="Namenssuche" htmlFor="student-search">
             <TextInput id="student-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Vor- oder Nachname" />
           </FormField>
+          <FormField label="Status" htmlFor="student-status-filter">
+            <Select
+              id="student-status-filter"
+              value={status}
+              onChange={(e) => {
+                setPage(1);
+                setStatus(e.target.value as StudentStatusFilter);
+              }}
+              options={[
+                { value: 'active', label: 'Aktiv' },
+                { value: 'left', label: 'Ausgetreten' },
+                { value: 'all', label: 'Alle' }
+              ]}
+            />
+          </FormField>
           <Button type="submit">Suchen</Button>{' '}
           <Button type="button" variant="secondary" onClick={resetSearch}>Zurücksetzen</Button>
         </form>
@@ -145,7 +168,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
           </>
         )}
         {!loadError && data === null && <p>Schüler/innen werden geladen …</p>}
-        {!loadError && data !== null && data.total === 0 && <p>{query === '' ? 'Es gibt noch keine Schüler/innen.' : 'Keine Schüler/innen gefunden.'}</p>}
+        {!loadError && data !== null && data.total === 0 && <p>{query !== '' ? 'Keine Schüler/innen gefunden.' : EMPTY_TEXT[status]}</p>}
         {!loadError && data !== null && data.total > 0 && (
           <>
             <p>{pages > 1 ? `Seite ${data.page} von ${pages} (${data.total} Schüler/innen)` : `${data.total} Schüler/innen`}</p>
@@ -155,6 +178,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
                   <th scope="col">Nachname</th>
                   <th scope="col">Vorname</th>
                   <th scope="col">Geburtsdatum</th>
+                  <th scope="col">Status</th>
                   <th scope="col">Aktionen</th>
                 </tr>
               </thead>
@@ -164,6 +188,9 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
                     <th scope="row">{s.last_name}</th>
                     <td data-label="Vorname">{s.first_name}</td>
                     <td data-label="Geburtsdatum">{s.birth_date ? formatDay(s.birth_date) : '–'}</td>
+                    <td data-label="Status">
+                      <Chip variant={s.status === 'left' ? 'neutral' : 'success'}>{STATUS_LABEL[s.status] ?? s.status}</Chip>
+                    </td>
                     <td data-label="Aktionen">
                       <Button variant="secondary" aria-label={`Details: ${s.first_name} ${s.last_name}`} onClick={() => setOpenId(s.id)}>Details</Button>
                     </td>

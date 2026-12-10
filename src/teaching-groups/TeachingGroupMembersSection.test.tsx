@@ -142,7 +142,7 @@ describe('Fachgruppe: Mitglieder', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Suchen' }));
 
     expect(await screen.findByText('Es werden nur die ersten 50 Treffer angezeigt. Bitte die Suche eingrenzen.')).toBeInTheDocument();
-    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Mus', per_page: 50 });
+    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Mus', status: 'all', per_page: 50 });
   });
 
   it('zeigt eine leere Liste', async () => {
@@ -158,6 +158,18 @@ describe('Fachgruppenmitgliedschaften: Texte', () => {
     expect(classAdditionText('7a', one)).toBe('Aus der Klasse 7a: 1 Schüler/in aufgenommen.');
     const skipped = { on: TODAY, added: [], skipped: [{ student: { id: 's1', first_name: 'Ben', last_name: 'Albers' }, reason: 'already_member' }, { student: { id: 's2', first_name: 'Anna', last_name: 'Zander' }, reason: 'already_member' }] } as never;
     expect(classAdditionText('7a', skipped)).toBe('Aus der Klasse 7a: 0 Schüler/innen aufgenommen. Übersprungen (schon Mitglied): Albers, Ben; Zander, Anna.');
+    const mixed = {
+      on: TODAY,
+      added: [],
+      skipped: [
+        { student: { id: 's1', first_name: 'Anna', last_name: 'Zander' }, reason: 'already_member' },
+        { student: { id: 's2', first_name: 'Ben', last_name: 'Albers' }, reason: 'membership_after_leave' },
+        { student: { id: 's3', first_name: 'Cem', last_name: 'Yilmaz' }, reason: 'student_inactive' }
+      ]
+    } as never;
+    expect(classAdditionText('7a', mixed)).toBe(
+      'Aus der Klasse 7a: 0 Schüler/innen aufgenommen. Übersprungen (schon Mitglied): Zander, Anna. Übersprungen (Austritt geplant): Albers, Ben. Übersprungen (ausgetreten): Yilmaz, Cem.'
+    );
     expect(classAdditionProblem('')).toMatch(/Klasse/);
     expect(classAdditionProblem('c1')).toBeUndefined();
   });

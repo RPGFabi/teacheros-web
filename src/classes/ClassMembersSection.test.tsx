@@ -52,7 +52,7 @@ describe('Klasse: Mitglieder', () => {
     await userEvent.type(await screen.findByLabelText('Name suchen'), 'Yil');
     await userEvent.click(screen.getByRole('button', { name: 'Suchen' }));
     const form = within(await screen.findByRole('form', { name: 'Mitglied hinzufügen' }));
-    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Yil', per_page: 50 });
+    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Yil', status: 'all', per_page: 50 });
 
     await userEvent.selectOptions(form.getByLabelText('Schüler/in'), 's9');
     await userEvent.type(form.getByLabelText('Beginn'), '2026-10-01');
