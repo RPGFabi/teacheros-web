@@ -24,11 +24,13 @@ interface Props {
  * leben nicht wieder auf). Was zulässig ist, entscheidet die API.
  */
 export default function StudentLeaveSection({ student, leaves, canManage, busy, today, onLeave, onWithdraw, onReturn }: Props) {
-  const state = leaveState(leaves, today);
-  const [day, setDay] = useState(today);
+  const state = leaveState(leaves, student.status);
+  const returnsOn = state.kind === 'returning' && state.leave.returns_on !== null && state.leave.returns_on > today ? state.leave.returns_on : undefined;
+  const earliest = returnsOn ?? today;
+  const [day, setDay] = useState(earliest);
   const [confirming, setConfirming] = useState<'leave' | 'withdraw' | null>(null);
   const name = `${student.first_name} ${student.last_name}`;
-  const problem = leaveDateProblem(day, today);
+  const problem = leaveDateProblem(day, today, returnsOn);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -50,6 +52,11 @@ export default function StudentLeaveSection({ student, leaves, canManage, busy, 
       </p>
       {state.kind === 'planned' && <p>Austritt geplant: letzter Tag an der Schule ist der {formatDay(state.leave.last_day)}.</p>}
       {state.kind === 'left' && <p>Ausgetreten seit {formatDay(nextDay(state.leave.last_day))}.</p>}
+      {state.kind === 'returning' && state.leave.returns_on !== null && (
+        <p>
+          Ausgetreten seit {formatDay(nextDay(state.leave.last_day))}. Rückkehr am {formatDay(state.leave.returns_on)} geplant.
+        </p>
+      )}
       {leaves.length > 0 && (
         <>
           <h3>Verlauf</h3>
@@ -70,7 +77,7 @@ export default function StudentLeaveSection({ student, leaves, canManage, busy, 
         <form aria-label={state.kind === 'left' ? 'Rückkehr' : 'Austritt'} onSubmit={submit}>
           <h3>{state.kind === 'left' ? 'Rückkehr' : 'Austritt'}</h3>
           <FormField label={state.kind === 'left' ? 'Erster Tag zurück' : 'Stichtag (letzter Tag an der Schule)'} htmlFor="student-leave-day">
-            <TextInput id="student-leave-day" type="date" min={today} value={day} onChange={(e) => setDay(e.target.value)} />
+            <TextInput id="student-leave-day" type="date" min={earliest} value={day} onChange={(e) => setDay(e.target.value)} />
           </FormField>
           <p>
             {state.kind === 'left'

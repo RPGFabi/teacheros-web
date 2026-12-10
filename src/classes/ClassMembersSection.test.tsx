@@ -18,9 +18,9 @@ const membership = (id: string, first: string, last: string, over: Record<string
   ...over
 });
 
-function setup({ canManage = true, archived = false, members = [membership('m1', 'Anna', 'Zander'), membership('m2', 'Ben', 'Albers', { starts_on: '2026-12-01', status: 'upcoming' })], extra = {} }: { canManage?: boolean; archived?: boolean; members?: unknown[]; extra?: Parameters<typeof fakeClient>[0] } = {}) {
+function setup({ canManage = true, archived = false, members = [membership('m1', 'Anna', 'Zander'), membership('m2', 'Ben', 'Albers', { starts_on: '2026-12-01', status: 'upcoming' })], upcoming = [] as unknown[], extra = {} }: { canManage?: boolean; archived?: boolean; members?: unknown[]; upcoming?: unknown[]; extra?: Parameters<typeof fakeClient>[0] } = {}) {
   const { client, calls } = fakeClient({
-    [`GET ${MEMBERSHIPS_ENDPOINT}`]: (call: FakeCall) => ({ data: { on: call.params?.on ?? TODAY, class_memberships: members } }),
+    [`GET ${MEMBERSHIPS_ENDPOINT}`]: (call: FakeCall) => ({ data: { on: call.params?.on ?? TODAY, class_memberships: members, upcoming } }),
     'GET /api/students': { data: { students: [{ id: 's9', first_name: 'Cem', last_name: 'Yilmaz', birth_date: null }], page: 1, per_page: 50, total: 1 } },
     [`POST ${MEMBERSHIPS_ENDPOINT}`]: { status: 201, data: {} },
     [`POST ${MEMBERSHIPS_ENDPOINT}/m1/end`]: { data: {} },
@@ -52,7 +52,7 @@ describe('Klasse: Mitglieder', () => {
     await userEvent.type(await screen.findByLabelText('Name suchen'), 'Yil');
     await userEvent.click(screen.getByRole('button', { name: 'Suchen' }));
     const form = within(await screen.findByRole('form', { name: 'Mitglied hinzufügen' }));
-    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Yil', per_page: 50 });
+    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Yil', status: 'all', per_page: 50 });
 
     await userEvent.selectOptions(form.getByLabelText('Schüler/in'), 's9');
     await userEvent.type(form.getByLabelText('Beginn'), '2026-10-01');
@@ -93,6 +93,25 @@ describe('Klasse: Mitglieder', () => {
     expect(await screen.findByText(/Die Klasse ist archiviert/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Name suchen')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Beenden: Anna Zander' })).toBeInTheDocument();
+  });
+
+  it('zeigt kommende Mitgliedschaften getrennt und laesst sie loeschen', async () => {
+    const { writes } = setup({ members: [membership('m1', 'Anna', 'Zander')], upcoming: [membership('m3', 'Cem', 'Yilmaz', { starts_on: '2027-01-07', status: 'upcoming' })], extra: { [`POST ${MEMBERSHIPS_ENDPOINT}/m3/delete`]: { data: { deleted: true, id: 'm3' } } } });
+
+    const table = within(await screen.findByRole('table', { name: 'Kommende Mitgliedschaften' }));
+    expect(table.getByRole('rowheader', { name: 'Yilmaz, Cem' })).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Mitglieder am gewählten Tag' })).queryByText('Yilmaz, Cem')).not.toBeInTheDocument();
+
+    await userEvent.click(table.getByRole('button', { name: 'Löschen: Cem Yilmaz' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Löschen' }));
+    await waitFor(() => expect(writes()[0]?.url).toBe(`${MEMBERSHIPS_ENDPOINT}/m3/delete`));
+  });
+
+  it('zeigt ohne kommende Mitgliedschaften keinen eigenen Abschnitt', async () => {
+    setup();
+
+    expect(await screen.findByRole('rowheader', { name: 'Zander, Anna' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Kommende Mitgliedschaften' })).not.toBeInTheDocument();
   });
 
   it('zeigt eine leere Liste', async () => {

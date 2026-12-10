@@ -48,16 +48,25 @@ export interface StudentResult {
 
 /**
  * Was mit dem Austritt gerade möglich ist: `none` (kein offener Austritt, „Austritt“), `planned` (Stichtag heute oder später,
- * „Austritt zurücknehmen“) oder `left` (wirksam, „Rückkehr“). Der offene Austritt ist der ohne Rückkehr.
+ * „Austritt zurücknehmen“), `left` (wirksam, „Rückkehr“) oder `returning` (Rückkehr eingetragen, aber noch nicht erreicht;
+ * ein neuer „Austritt“ frühestens am Tag der Rückkehr). Der offene Austritt ist der ohne Rückkehr. Ob die Schüler/in heute
+ * ausgetreten ist, sagt allein der Status der API (Uhr der Schule), nicht das Gerätedatum.
  */
-export type LeaveState = { kind: 'none' } | { kind: 'planned' | 'left'; leave: StudentLeave };
+export type LeaveState = { kind: 'none' } | { kind: 'planned' | 'left' | 'returning'; leave: StudentLeave };
 
-export function leaveState(leaves: StudentLeave[], todayValue: string = today()): LeaveState {
+export function leaveState(leaves: StudentLeave[], status: StudentStatus): LeaveState {
   const open = leaves.find((l) => l.returns_on === null);
-  if (open === undefined) {
-    return { kind: 'none' };
+  if (open !== undefined) {
+    return { kind: status === 'left' ? 'left' : 'planned', leave: open };
   }
-  return { kind: open.last_day >= todayValue ? 'planned' : 'left', leave: open };
+  const latest = leaves.length > 0 ? leaves[leaves.length - 1] : undefined;
+  return latest !== undefined && status === 'left' ? { kind: 'returning', leave: latest } : { kind: 'none' };
+}
+
+/** Eintrag in der Auswahl „Schüler/in“ beim Hinzufügen: „Nachname, Vorname“, Ausgetretene gekennzeichnet. */
+export function candidateLabel(student: Student): string {
+  const name = `${student.last_name}, ${student.first_name}`;
+  return student.status === 'left' ? `${name} (ausgetreten)` : name;
 }
 
 /** Der Tag nach `day` (`JJJJ-MM-TT`). */
@@ -67,10 +76,16 @@ export function nextDay(day: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Hinweis zu einem Stichtag oder ersten Tag zurück oder `undefined`: Pflicht und frühestens heute. */
-export function leaveDateProblem(value: string, todayValue: string = today()): string | undefined {
+/**
+ * Hinweis zu einem Stichtag oder ersten Tag zurück oder `undefined`: Pflicht und frühestens heute; mit `returnsOn` (geplante
+ * Rückkehr) frühestens am Tag der Rückkehr.
+ */
+export function leaveDateProblem(value: string, todayValue: string = today(), returnsOn?: string): string | undefined {
   if (value === '') {
     return 'Bitte geben Sie einen Tag an.';
+  }
+  if (returnsOn !== undefined && value < returnsOn) {
+    return 'Der Stichtag kann frühestens der Tag der Rückkehr sein.';
   }
   if (value < todayValue) {
     return 'Der Tag kann frühestens heute sein.';

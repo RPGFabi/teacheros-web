@@ -65,6 +65,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
     setSearchText('');
     setPage(1);
     setQuery('');
+    setStatus('active');
   };
 
   const submit = async (event: FormEvent) => {
@@ -96,7 +97,11 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
         apiClient={apiClient}
         studentId={openId}
         canManage={canManage}
-        onBack={() => setOpenId(null)}
+        onBack={() => {
+          // Im Detail kann sich der Name geändert haben; die Liste bleibt sonst auf dem alten Stand.
+          setOpenId(null);
+          void load();
+        }}
         onDeleted={(message) => {
           setFlash(message);
           setOpenId(null);

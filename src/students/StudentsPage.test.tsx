@@ -55,6 +55,19 @@ describe('Schueler/innen: Status-Filter', () => {
     await waitFor(() => expect(lastNames()).toEqual(['Müller', 'Müller', 'Zander', 'Klein']));
   });
 
+  it('setzt mit der Suche auch den Filter zurueck', async () => {
+    const { reads } = setup({ initial: [...ALL, student('s4', 'Dora', 'Klein', null, 'left')] });
+    await screen.findByRole('rowheader', { name: 'Zander' });
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'left');
+    await screen.findByRole('rowheader', { name: 'Klein' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Zurücksetzen' }));
+
+    await screen.findByRole('rowheader', { name: 'Zander' });
+    expect(screen.getByLabelText('Status')).toHaveValue('active');
+    expect(reads().at(-1)?.params).toEqual({ status: 'active', page: 1, per_page: PER_PAGE });
+  });
+
   it('sagt, wenn es keine ausgetretenen gibt', async () => {
     setup();
 
@@ -302,5 +315,29 @@ describe('Schueler/innen: Detail', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Schüler/in Cem Zander gelöscht.');
     await waitFor(() => expect(lastNames()).toEqual(['Müller', 'Müller']));
+  });
+
+  it('laedt die Liste beim Zurueckgehen neu, damit eine Namensaenderung dort erscheint', async () => {
+    let students = [...ALL];
+    const { client } = fakeClient({
+      'GET /api/students': () => ({ data: { students, page: 1, per_page: PER_PAGE, total: students.length } }),
+      'GET /api/students/s3': () => ({ data: { student: students.find((s) => s.id === 's3'), possible_duplicates: [] } }),
+      'POST /api/students/s3/update': (call: FakeCall) => {
+        const body = call.data as { first_name: string; last_name: string };
+        students = [...students.filter((s) => s.id !== 's3'), student('s3', body.first_name, body.last_name, '2011-01-02')].sort((a, b) => a.last_name.localeCompare(b.last_name));
+        return { data: { student: students.find((s) => s.id === 's3'), possible_duplicates: [] } };
+      }
+    });
+    render(<StudentsPage apiClient={client} canManage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Details: Cem Zander' }));
+    const nachname = await screen.findByLabelText('Nachname');
+    await userEvent.clear(nachname);
+    await userEvent.type(nachname, 'Adler');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cem Adler' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Zurück zu den Schüler/innen' }));
+
+    await waitFor(() => expect(lastNames()).toEqual(['Adler', 'Müller', 'Müller']));
   });
 });

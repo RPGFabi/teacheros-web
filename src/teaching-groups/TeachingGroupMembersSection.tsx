@@ -1,12 +1,12 @@
 import { useCallback, useId, useState, type FormEvent } from 'react';
 import { Button, Card, Chip, ConfirmDialog, FormField, Select, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
-import { memberFormProblem, studentName } from '../classes/classMemberships';
+import { CANDIDATE_LIMIT, candidateLimitHint, memberFormProblem, studentName } from '../classes/classMemberships';
 import type { SchoolClass } from '../classes/classes';
 import { canDelete, canEnd, statusLabel, validityText } from '../shared/assignments/assignments';
 import { useResource } from '../shared/useResource';
 import type { Student } from '../students/students';
-import { today as deviceToday } from '../students/students';
+import { candidateLabel, today as deviceToday } from '../students/students';
 import {
   GROUP_MEMBERSHIPS_ENDPOINT,
   classAdditionProblem,
@@ -56,10 +56,12 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
   const [searchError, setSearchError] = useState(false);
 
   const fetchMembers = useCallback(
-    async () => (await apiClient.get<GroupMembersOn>(GROUP_MEMBERSHIPS_ENDPOINT, { params: { teaching_group_id: teachingGroupId, ...(on !== '' && { on }) } })).data.teaching_group_memberships,
+    async () => (await apiClient.get<GroupMembersOn>(GROUP_MEMBERSHIPS_ENDPOINT, { params: { teaching_group_id: teachingGroupId, ...(on !== '' && { on }) } })).data,
     [apiClient, teachingGroupId, on]
   );
-  const { data: members, loadError, reload: load, busy, notice, error, run } = useResource<TeachingGroupMembership[], GroupMembershipAction>(fetchMembers, describeGroupMembershipFailure);
+  const { data, loadError, reload: load, busy, notice, error, run } = useResource<GroupMembersOn, GroupMembershipAction>(fetchMembers, describeGroupMembershipFailure);
+  const members = data === null ? null : data.teaching_group_memberships;
+  const upcoming = data?.upcoming ?? [];
 
   const problem = memberFormProblem(studentId, startsOn, endsOn);
   const hint = studentId !== '' || startsOn !== '' || endsOn !== '' ? problem : undefined;
@@ -85,7 +87,7 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
     event.preventDefault();
     setSearchError(false);
     try {
-      const { data } = await apiClient.get<{ students: Student[] }>('/api/students', { params: { q: search, per_page: 50 } });
+      const { data } = await apiClient.get<{ students: Student[] }>('/api/students', { params: { q: search, status: 'all', per_page: CANDIDATE_LIMIT } });
       setCandidates(data.students);
       setStudentId('');
     } catch {
@@ -174,6 +176,7 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
             {searchError && <p role="alert">Die Schüler/innen konnten nicht gesucht werden.</p>}
           </form>
           {candidates !== null && candidates.length === 0 && <p>Keine Schüler/in gefunden.</p>}
+          {candidates !== null && candidateLimitHint(candidates.length) !== undefined && <p>{candidateLimitHint(candidates.length)}</p>}
           {candidates !== null && candidates.length > 0 && (
             <form aria-label="Mitglied hinzufügen" onSubmit={(event) => void submit(event)}>
               <FormField label="Schüler/in" htmlFor={`${formId}-student`}>
@@ -181,7 +184,7 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
                   id={`${formId}-student`}
                   value={studentId}
                   placeholder="Schüler/in wählen"
-                  options={candidates.map((s) => ({ value: s.id, label: `${s.last_name}, ${s.first_name}` }))}
+                  options={candidates.map((s) => ({ value: s.id, label: candidateLabel(s) }))}
                   onChange={(e) => setStudentId(e.target.value)}
                 />
               </FormField>
@@ -237,44 +240,55 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
         )}
         {!loadError && members === null && <p>Mitglieder werden geladen …</p>}
         {!loadError && members !== null && members.length === 0 && <p>An diesem Tag gehört niemand der Fachgruppe an.</p>}
-        {!loadError && members !== null && members.length > 0 && (
-          <table className="responsive-table">
-            <thead>
-              <tr>
-                <th scope="col">Schüler/in</th>
-                <th scope="col">Gültigkeitszeitraum</th>
-                <th scope="col">Status</th>
-                {canManage && <th scope="col">Aktionen</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((m) => (
-                <tr key={m.id}>
-                  <th scope="row">{m.student.last_name}, {m.student.first_name}</th>
-                  <td data-label="Gültigkeitszeitraum">{validityText(m)}</td>
-                  <td data-label="Status">
-                    <Chip variant={STATUS_VARIANT[m.status] ?? 'neutral'}>{statusLabel(m.status)}</Chip>
-                  </td>
-                  {canManage && (
-                    <td data-label="Aktionen">
-                      {canEnd(m) && (
-                        <Button variant="secondary" aria-label={`Beenden: ${studentName(m.student)}`} disabled={busy} onClick={() => { setEnding(m); setLastDay(''); }}>
-                          Beenden
-                        </Button>
-                      )}{' '}
-                      {canDelete(m) && (
-                        <Button variant="secondary" aria-label={`Löschen: ${studentName(m.student)}`} disabled={busy} onClick={() => setDeleting(m)}>
-                          Löschen
-                        </Button>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        {!loadError && members !== null && members.length > 0 && membersTable(members, 'Mitglieder am gewählten Tag')}
       </Card>
+      {!loadError && upcoming.length > 0 && (
+        <Card>
+          <h3>Kommende Mitgliedschaften</h3>
+          <p>Sie beginnen erst nach dem gewählten Tag. Solange sie noch nicht gegolten haben, lassen sie sich löschen.</p>
+          {membersTable(upcoming, 'Kommende Mitgliedschaften')}
+        </Card>
+      )}
     </>
   );
+
+  function membersTable(rows: TeachingGroupMembership[], label: string) {
+    return (
+      <table className="responsive-table" aria-label={label}>
+        <thead>
+          <tr>
+            <th scope="col">Schüler/in</th>
+            <th scope="col">Gültigkeitszeitraum</th>
+            <th scope="col">Status</th>
+            {canManage && <th scope="col">Aktionen</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((m) => (
+            <tr key={m.id}>
+              <th scope="row">{m.student.last_name}, {m.student.first_name}</th>
+              <td data-label="Gültigkeitszeitraum">{validityText(m)}</td>
+              <td data-label="Status">
+                <Chip variant={STATUS_VARIANT[m.status] ?? 'neutral'}>{statusLabel(m.status)}</Chip>
+              </td>
+              {canManage && (
+                <td data-label="Aktionen">
+                  {canEnd(m) && (
+                    <Button variant="secondary" aria-label={`Beenden: ${studentName(m.student)}`} disabled={busy} onClick={() => { setEnding(m); setLastDay(''); }}>
+                      Beenden
+                    </Button>
+                  )}{' '}
+                  {canDelete(m) && (
+                    <Button variant="secondary" aria-label={`Löschen: ${studentName(m.student)}`} disabled={busy} onClick={() => setDeleting(m)}>
+                      Löschen
+                    </Button>
+                  )}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
 }
