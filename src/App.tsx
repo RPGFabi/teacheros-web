@@ -128,6 +128,8 @@ export default function App({
           apiClient={apiClient}
           canManage={hasPermission(me, 'teaching_groups.manage')}
           canManageAssignments={hasPermission(me, 'teacher_assignments.manage')}
+          canViewStudents={hasPermission(me, 'students.view')}
+          canManageStudents={hasPermission(me, 'students.manage')}
         />
       ) : portal.id === 'students' ? (
         <StudentsPage apiClient={apiClient} canManage={hasPermission(me, 'students.manage')} />

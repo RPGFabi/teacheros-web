@@ -5,7 +5,7 @@ import { canDelete, canEnd, statusLabel, validityText } from '../shared/assignme
 import { useResource } from '../shared/useResource';
 import type { Student } from '../students/students';
 import { today as deviceToday } from '../students/students';
-import { MEMBERSHIPS_ENDPOINT, describeMembershipFailure, memberFormProblem, studentName, type ClassMembership, type MembersOn, type MembershipAction } from './classMemberships';
+import { CANDIDATE_LIMIT, MEMBERSHIPS_ENDPOINT, candidateLimitHint, describeMembershipFailure, memberFormProblem, studentName, type ClassMembership, type MembersOn, type MembershipAction } from './classMemberships';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -54,7 +54,7 @@ export default function ClassMembersSection({ apiClient, classId, canManage, arc
     event.preventDefault();
     setSearchError(false);
     try {
-      const { data } = await apiClient.get<{ students: Student[] }>('/api/students', { params: { q: search, per_page: 50 } });
+      const { data } = await apiClient.get<{ students: Student[] }>('/api/students', { params: { q: search, per_page: CANDIDATE_LIMIT } });
       setCandidates(data.students);
       setStudentId('');
     } catch {
@@ -122,6 +122,7 @@ export default function ClassMembersSection({ apiClient, classId, canManage, arc
             {searchError && <p role="alert">Die Schüler/innen konnten nicht gesucht werden.</p>}
           </form>
           {candidates !== null && candidates.length === 0 && <p>Keine Schüler/in gefunden.</p>}
+          {candidates !== null && candidateLimitHint(candidates.length) !== undefined && <p>{candidateLimitHint(candidates.length)}</p>}
           {candidates !== null && candidates.length > 0 && (
             <form aria-label="Mitglied hinzufügen" onSubmit={(event) => void submit(event)}>
               <FormField label="Schüler/in" htmlFor={`${formId}-student`}>

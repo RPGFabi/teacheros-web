@@ -21,6 +21,7 @@ function setup({ canManage = true, duplicates = [] as string[], extra = {} }: { 
     },
     'POST /api/students/s1/delete': { data: { deleted: true, id: 's1' } },
     'GET /api/class-memberships': { data: { class_memberships: [] } },
+    'GET /api/teaching-group-memberships': { data: { teaching_group_memberships: [] } },
     ...extra
   });
   render(<StudentDetail apiClient={client} studentId="s1" canManage={canManage} onBack={onBack} onDeleted={onDeleted} />);
