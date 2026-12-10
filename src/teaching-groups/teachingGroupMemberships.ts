@@ -21,10 +21,11 @@ export interface TeachingGroupMembership {
   status: AssignmentStatus | string;
 }
 
-/** Antwort von `GET /api/teaching-group-memberships?teaching_group_id=…&on=…`: die Mitglieder an dem Tag. */
+/** Antwort von `GET /api/teaching-group-memberships?teaching_group_id=…&on=…`: die Mitglieder an dem Tag und, getrennt, die erst danach beginnenden. */
 export interface GroupMembersOn {
   on: string;
   teaching_group_memberships: TeachingGroupMembership[];
+  upcoming: TeachingGroupMembership[];
 }
 
 /** Antwort von `POST /api/teaching-group-memberships/from-class`: neu aufgenommen und übersprungen (schon Mitglied). */
@@ -43,14 +44,17 @@ const SKIP_REASONS: Record<string, string> = {
   membership_after_leave: 'Austritt geplant'
 };
 
-/** Rückmeldung nach dem Sammelhinzufügen: wie viele neu, wer aus welchem Grund übersprungen wurde. */
+/**
+ * Rückmeldung nach dem Sammelhinzufügen: wie viele neu, wer aus welchem Grund übersprungen wurde (Namen wie in der Liste:
+ * „Nachname, Vorname“; die API sortiert nach Nachname).
+ */
 export function classAdditionText(className: string, result: ClassAdditionResult): string {
   const added = result.added.length === 1 ? '1 Schüler/in' : `${result.added.length} Schüler/innen`;
   const parts = [`Aus der Klasse ${className}: ${added} aufgenommen.`];
   const reasons = [...new Set(result.skipped.map((s) => s.reason))];
   for (const reason of reasons) {
-    const names = result.skipped.filter((s) => s.reason === reason).map((s) => `${s.student.first_name} ${s.student.last_name}`);
-    parts.push(`Übersprungen (${SKIP_REASONS[reason] ?? 'nicht möglich'}): ${names.join(', ')}.`);
+    const names = result.skipped.filter((s) => s.reason === reason).map((s) => `${s.student.last_name}, ${s.student.first_name}`);
+    parts.push(`Übersprungen (${SKIP_REASONS[reason] ?? 'nicht möglich'}): ${names.join('; ')}.`);
   }
   return parts.join(' ');
 }
