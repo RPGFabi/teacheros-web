@@ -42,6 +42,14 @@ export function studentName(student: { first_name: string; last_name: string }):
   return `${student.first_name} ${student.last_name}`;
 }
 
+/** Höchstzahl der Treffer der Namenssuche beim Hinzufügen von Mitgliedern (`per_page` von `GET /api/students`). */
+export const CANDIDATE_LIMIT = 50;
+
+/** Hinweis, wenn die Namenssuche die Höchstzahl erreicht hat und es also mehr Treffer geben kann, sonst `undefined`. */
+export function candidateLimitHint(count: number): string | undefined {
+  return count >= CANDIDATE_LIMIT ? `Es werden nur die ersten ${CANDIDATE_LIMIT} Treffer angezeigt. Bitte die Suche eingrenzen.` : undefined;
+}
+
 /** Hinweis zum Formular „Mitglied hinzufügen“ oder `undefined`: eine Schüler/in ist Pflicht, das Ende liegt nicht vor dem Beginn. */
 export function memberFormProblem(studentId: string, startsOn: string, endsOn: string): string | undefined {
   if (studentId === '') {
@@ -70,6 +78,7 @@ export function changeFormProblem(classId: string, changesOn: string, today: str
 const FAILURE_TEXTS: FailureTexts<MembershipAction> = {
   codes: {
     forbidden: 'Dafür fehlt Ihnen das Recht „Schüler/innen verwalten“.',
+    class_membership_has_teaching_group_memberships: 'Die Schüler/in ist ab einem späteren Tag Mitglied einer Fachgruppe, die an dieser Klassenmitgliedschaft hängt (am ersten Tag muss sie einer Klasse der Fachgruppe angehören). Bitte zuerst die Fachgruppenmitgliedschaft löschen oder einen anderen Tag wählen.',
     class_membership_overlap: 'Die Schüler/in gehört an mindestens einem dieser Tage schon einer Klasse an. Für einen Wechsel nutzen Sie bitte „Klasse wechseln“ im Detail der Schüler/in.',
     class_archived: 'Die Klasse ist archiviert. Ihr lässt sich niemand neu zuordnen.',
     class_not_found: 'Die Klasse gibt es nicht mehr.',

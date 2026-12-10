@@ -24,9 +24,9 @@ const membership = (id: string, first: string, last: string, over: Record<string
   ...over
 });
 
-function setup({ canManage = true, archived = false, members = [membership('m1', 'Anna', 'Zander'), membership('m2', 'Ben', 'Albers', { starts_on: '2026-12-01', status: 'upcoming' })], extra = {} }: { canManage?: boolean; archived?: boolean; members?: unknown[]; extra?: Parameters<typeof fakeClient>[0] } = {}) {
+function setup({ canManage = true, archived = false, members = [membership('m1', 'Anna', 'Zander'), membership('m2', 'Ben', 'Albers', { starts_on: '2026-12-01', status: 'upcoming' })], upcoming = [] as unknown[], extra = {} }: { canManage?: boolean; archived?: boolean; members?: unknown[]; upcoming?: unknown[]; extra?: Parameters<typeof fakeClient>[0] } = {}) {
   const { client, calls } = fakeClient({
-    [`GET ${GROUP_MEMBERSHIPS_ENDPOINT}`]: (call: FakeCall) => ({ data: { on: call.params?.on ?? TODAY, teaching_group_memberships: members } }),
+    [`GET ${GROUP_MEMBERSHIPS_ENDPOINT}`]: (call: FakeCall) => ({ data: { on: call.params?.on ?? TODAY, teaching_group_memberships: members, upcoming } }),
     'GET /api/students': { data: { students: [{ id: 's9', first_name: 'Cem', last_name: 'Yilmaz', birth_date: null }], page: 1, per_page: 50, total: 1 } },
     [`POST ${GROUP_MEMBERSHIPS_ENDPOINT}`]: { status: 201, data: {} },
     [`POST ${GROUP_MEMBERSHIPS_ENDPOINT}/from-class`]: {
@@ -64,7 +64,7 @@ describe('Fachgruppe: Mitglieder', () => {
     await userEvent.selectOptions(form.getByLabelText('Klasse'), 'c2');
     await userEvent.click(form.getByRole('button', { name: 'Alle hinzufügen' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Aus der Klasse 7b: 2 Schüler/innen aufgenommen. Übersprungen (schon Mitglied): Anna Zander.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Aus der Klasse 7b: 2 Schüler/innen aufgenommen. Übersprungen (schon Mitglied): Zander, Anna.');
     expect(writes()[0]).toMatchObject({ url: `${GROUP_MEMBERSHIPS_ENDPOINT}/from-class`, data: { teaching_group_id: 'g1', class_id: 'c2' } });
   });
 
@@ -115,6 +115,36 @@ describe('Fachgruppe: Mitglieder', () => {
     expect(screen.getByRole('button', { name: 'Beenden: Anna Zander' })).toBeInTheDocument();
   });
 
+  it('zeigt kommende Mitgliedschaften getrennt und laesst sie loeschen', async () => {
+    const { writes } = setup({ members: [membership('m1', 'Anna', 'Zander')], upcoming: [membership('m3', 'Cem', 'Yilmaz', { starts_on: '2027-02-01', status: 'upcoming' })], extra: { [`POST ${GROUP_MEMBERSHIPS_ENDPOINT}/m3/delete`]: { data: { deleted: true, id: 'm3' } } } });
+
+    const table = within(await screen.findByRole('table', { name: 'Kommende Mitgliedschaften' }));
+    expect(table.getByRole('rowheader', { name: 'Yilmaz, Cem' })).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Mitglieder am gewählten Tag' })).queryByText('Yilmaz, Cem')).not.toBeInTheDocument();
+
+    await userEvent.click(table.getByRole('button', { name: 'Löschen: Cem Yilmaz' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Löschen' }));
+    await waitFor(() => expect(writes()[0]?.url).toBe(`${GROUP_MEMBERSHIPS_ENDPOINT}/m3/delete`));
+  });
+
+  it('zeigt ohne kommende Mitgliedschaften keinen eigenen Abschnitt', async () => {
+    setup();
+
+    expect(await screen.findByRole('rowheader', { name: 'Zander, Anna' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Kommende Mitgliedschaften' })).not.toBeInTheDocument();
+  });
+
+  it('weist darauf hin, wenn die Namenssuche die Hoechstzahl erreicht', async () => {
+    const many = Array.from({ length: 50 }, (_, i) => ({ id: `s${i}`, first_name: 'Max', last_name: `Muster${i}`, birth_date: null }));
+    const { calls } = setup({ extra: { 'GET /api/students': { data: { students: many, page: 1, per_page: 50, total: 80 } } } });
+
+    await userEvent.type(await screen.findByLabelText('Name suchen'), 'Mus');
+    await userEvent.click(screen.getByRole('button', { name: 'Suchen' }));
+
+    expect(await screen.findByText('Es werden nur die ersten 50 Treffer angezeigt. Bitte die Suche eingrenzen.')).toBeInTheDocument();
+    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Mus', per_page: 50 });
+  });
+
   it('zeigt eine leere Liste', async () => {
     setup({ members: [] });
 
@@ -126,6 +156,8 @@ describe('Fachgruppenmitgliedschaften: Texte', () => {
   it('beschreibt das Ergebnis des Sammelhinzufuegens', () => {
     const one = { on: TODAY, added: [membership('m1', 'A', 'B')], skipped: [] } as never;
     expect(classAdditionText('7a', one)).toBe('Aus der Klasse 7a: 1 Schüler/in aufgenommen.');
+    const skipped = { on: TODAY, added: [], skipped: [{ student: { id: 's1', first_name: 'Ben', last_name: 'Albers' }, reason: 'already_member' }, { student: { id: 's2', first_name: 'Anna', last_name: 'Zander' }, reason: 'already_member' }] } as never;
+    expect(classAdditionText('7a', skipped)).toBe('Aus der Klasse 7a: 0 Schüler/innen aufgenommen. Übersprungen (schon Mitglied): Albers, Ben; Zander, Anna.');
     expect(classAdditionProblem('')).toMatch(/Klasse/);
     expect(classAdditionProblem('c1')).toBeUndefined();
   });

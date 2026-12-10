@@ -21,10 +21,11 @@ export interface TeachingGroupMembership {
   status: AssignmentStatus | string;
 }
 
-/** Antwort von `GET /api/teaching-group-memberships?teaching_group_id=…&on=…`: die Mitglieder an dem Tag. */
+/** Antwort von `GET /api/teaching-group-memberships?teaching_group_id=…&on=…`: die Mitglieder an dem Tag und, getrennt, die erst danach beginnenden. */
 export interface GroupMembersOn {
   on: string;
   teaching_group_memberships: TeachingGroupMembership[];
+  upcoming: TeachingGroupMembership[];
 }
 
 /** Antwort von `POST /api/teaching-group-memberships/from-class`: neu aufgenommen und übersprungen (schon Mitglied). */
@@ -36,14 +37,14 @@ export interface ClassAdditionResult {
 
 export type GroupMembershipAction = 'create' | 'from-class' | 'end' | 'delete';
 
-/** Rückmeldung nach dem Sammelhinzufügen: wie viele neu, wer übersprungen wurde. */
+/** Rückmeldung nach dem Sammelhinzufügen: wie viele neu, wer übersprungen wurde (Namen wie in der Liste: „Nachname, Vorname“; die API sortiert nach Nachname). */
 export function classAdditionText(className: string, result: ClassAdditionResult): string {
   const added = result.added.length === 1 ? '1 Schüler/in' : `${result.added.length} Schüler/innen`;
   const text = `Aus der Klasse ${className}: ${added} aufgenommen.`;
   if (result.skipped.length === 0) {
     return text;
   }
-  return `${text} Übersprungen (schon Mitglied): ${result.skipped.map((s) => `${s.student.first_name} ${s.student.last_name}`).join(', ')}.`;
+  return `${text} Übersprungen (schon Mitglied): ${result.skipped.map((s) => `${s.student.last_name}, ${s.student.first_name}`).join('; ')}.`;
 }
 
 /** Hinweis zum Formular „Alle aus Klasse hinzufügen“ oder `undefined`: eine Klasse ist Pflicht. */
