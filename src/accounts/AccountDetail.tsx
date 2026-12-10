@@ -2,8 +2,8 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Button, Card, ConfirmDialog } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { SYNC_PENDING_LABEL, statusLabel } from '../account/status';
-import type { AccountAccess, AccountActionName, PermissionAction, RoleAction } from './access';
-import { ACCOUNT_ACTION_DISPLAY_ORDER, ACCOUNT_ACTION_SPECS, PERMISSION_OVERRIDE_SPECS, ROLE_ASSIGNMENT_SPECS } from './accountActions';
+import type { AccountAccess, PermissionAction, RoleAction } from './access';
+import { ACCOUNT_ACTION_NAMES, ACCOUNT_ACTION_SPECS, type AccountActionName, PERMISSION_OVERRIDE_SPECS, ROLE_ASSIGNMENT_SPECS } from './accountActions';
 import EffectivePermissions, { PermissionSources } from './EffectivePermissions';
 import { describeFailure, loadFailureText, openCallText, syncRejectionText, type Flow } from './errorText';
 import type { AccountViewerRights } from './viewerRights';
@@ -149,8 +149,10 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
   // Rollen und Rechte liefert die API nur mit einem der drei Verwaltungsrechte; sonst zeigt die Ansicht nur das Konto.
   const { permissions, role_actions: roleActions, permission_actions: permissionActions } = access;
   const showsAccess = permissions !== undefined && roleActions !== undefined && permissionActions !== undefined;
-  const held = (roleActions ?? []).filter((a) => ROLE_ASSIGNMENT_SPECS[a.action].held);
-  const available = (roleActions ?? []).filter((a) => !ROLE_ASSIGNMENT_SPECS[a.action].held);
+  // Eine Rollenaktion, die diese Ansicht nicht kennt, wird uebersprungen (wie vor Ticket #37), statt die Ansicht abzubrechen.
+  const knownRoleActions = (roleActions ?? []).filter((a) => Object.prototype.hasOwnProperty.call(ROLE_ASSIGNMENT_SPECS, a.action));
+  const held = knownRoleActions.filter((a) => ROLE_ASSIGNMENT_SPECS[a.action].held);
+  const available = knownRoleActions.filter((a) => !ROLE_ASSIGNMENT_SPECS[a.action].held);
 
   const roleRow = (role: RoleAction) => {
     const blocked = !rights.assignRoles ? NO_RIGHT_REASON : blockedReason(role);
@@ -245,7 +247,7 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
       <Card>
         <section aria-label="Konto">
           <h2>Konto</h2>
-          {ACCOUNT_ACTION_DISPLAY_ORDER.map(accountActionSection)}
+          {ACCOUNT_ACTION_NAMES.map(accountActionSection)}
         </section>
       </Card>
       <ConfirmDialog

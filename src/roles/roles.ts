@@ -8,12 +8,10 @@ export interface Outcome {
 }
 
 /** Aktionen auf einer Rolle (Review #11): bearbeiten, loeschen oder das MFA-Merkmal aendern. */
-export const ROLE_MANAGEMENT_ACTIONS = ['edit', 'delete', 'set_mfa'] as const;
-export type RoleManagementAction = (typeof ROLE_MANAGEMENT_ACTIONS)[number];
+export type RoleManagementAction = 'edit' | 'delete' | 'set_mfa';
 
 /** Schutzstufen der Rollen (ADR 0002 B4, Nachtrag #11); die Regeln dazu liegen in der API. */
-export const ROLE_PROTECTIONS = ['wildcard', 'protected', 'standard', 'custom'] as const;
-export type RoleProtection = (typeof ROLE_PROTECTIONS)[number];
+export type RoleProtection = 'wildcard' | 'protected' | 'standard' | 'custom';
 
 export interface RoleAction extends Outcome {
   action: RoleManagementAction;

@@ -3,8 +3,8 @@ import { Button, Card, FormField, TextInput } from '@hoelzle/react-ui';
 
 interface Props {
   busy: boolean;
-  /** Laedt ein; liefert, ob es gelang (dann werden die Felder geleert). */
-  onInvite: (email: string, loginName: string) => Promise<boolean>;
+  /** Laedt ein; `clear` leert die Felder und wird gleich nach der erfolgreichen Anfrage gerufen, noch vor dem Neuladen der Liste. */
+  onInvite: (email: string, loginName: string, clear: () => void) => void;
 }
 
 /** „Konto einladen“ (Ticket #26): E-Mail und/oder Anmeldename. */
@@ -14,11 +14,9 @@ export default function InvitationForm({ busy, onInvite }: Props) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void onInvite(email.trim(), loginName.trim()).then((ok) => {
-      if (ok) {
-        setEmail('');
-        setLoginName('');
-      }
+    onInvite(email.trim(), loginName.trim(), () => {
+      setEmail('');
+      setLoginName('');
     });
   };
 

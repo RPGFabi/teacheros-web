@@ -1,24 +1,14 @@
 import type { RoleProtection } from '../roles/roles';
+import type { AccountActionName } from './accountActions';
 
 /** Rollen-Aktionen an einem Konto (`role_actions[].action`, Ticket #34): vergeben oder entziehen. */
-export const ROLE_ASSIGNMENT_ACTIONS = ['assign', 'revoke'] as const;
-export type RoleAssignmentAction = (typeof ROLE_ASSIGNMENT_ACTIONS)[number];
+export type RoleAssignmentAction = 'assign' | 'revoke';
 
 /**
  * Einzelrecht-Aktionen (`permission_actions[].action`, Ticket #36): `grant` (gewaehren), `withdraw` (trotz Rolle entziehen),
  * `clear` (zuruecksetzen: es gilt wieder, was die Rollen ergeben). Der Wert ist zugleich der letzte Teil der Route.
  */
-export const PERMISSION_OVERRIDE_ACTIONS = ['grant', 'withdraw', 'clear'] as const;
-export type PermissionOverrideAction = (typeof PERMISSION_OVERRIDE_ACTIONS)[number];
-
-/**
- * Aktionen am Konto selbst (`account_actions[].action`), in der Reihenfolge der API: `deactivate` (Ticket #41),
- * `revoke_sessions` (Sitzungen beenden, Ticket #48), `reset_totp` (TOTP zuruecksetzen, Ticket #49), `resync_login`
- * („Abgleich wiederholen“, Tickets #42, #47; nur solange ein Aufruf offen ist) und `reactivate` (Ticket #43; nur bei
- * deaktivierten Konten). Was die Ansicht zu jeder Aktion zeigt und aufruft, steht in `accountActions.ts`.
- */
-export const ACCOUNT_ACTIONS = ['deactivate', 'revoke_sessions', 'reset_totp', 'resync_login', 'reactivate'] as const;
-export type AccountActionName = (typeof ACCOUNT_ACTIONS)[number];
+export type PermissionOverrideAction = 'grant' | 'withdraw' | 'clear';
 
 /** Herkunft eines Rechts laut `GET /api/accounts/{id}/access` (Ticket #34). */
 export type PermissionSource =
@@ -59,7 +49,7 @@ export interface PermissionAction {
   reason: string | null;
 }
 
-/** Eine Aktion am Konto selbst ({@link ACCOUNT_ACTIONS}); gesperrt mit Code und deutscher Begruendung. */
+/** Eine Aktion am Konto selbst (`accountActions.ts`); gesperrt mit Code und deutscher Begruendung. */
 export interface AccountAction {
   action: AccountActionName;
   allowed: boolean;

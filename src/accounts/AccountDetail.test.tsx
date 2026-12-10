@@ -109,6 +109,17 @@ describe('Kontodetail: Lesesicht', () => {
 });
 
 describe('Kontodetail: Rollen vergeben und entziehen', () => {
+  it('ueberspringt Rollenaktionen mit unbekannter Aktion, statt die Ansicht abzubrechen', async () => {
+    const unknown: AccountAccess = { ...ACCESS, role_actions: [...ACCESS.role_actions, action('kollegium', 'Kollegium', { action: 'transfer' })] };
+    mount({ [path]: { data: unknown } });
+
+    const roles = await screen.findByRole('region', { name: 'Rollen' });
+
+    expect(within(roles).getByRole('button', { name: 'Rolle entziehen: Lehrkraft' })).toBeInTheDocument();
+    expect(within(roles).getByRole('button', { name: 'Rolle hinzufügen: Sekretariat' })).toBeInTheDocument();
+    expect(within(roles).queryByText('Kollegium')).not.toBeInTheDocument();
+  });
+
   it('vergibt eine Rolle einzeln und zeigt danach die Antwort der API', async () => {
     const after: AccountAccess = {
       ...ACCESS,

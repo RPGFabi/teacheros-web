@@ -10,8 +10,6 @@ import InvitationForm from './InvitationForm';
 import type { AccountViewerRights } from './viewerRights';
 import { appEnv } from '../config/env';
 
-export type { AccountRow } from './AccountList';
-
 interface Props {
   apiClient: AxiosInstance;
   /** Die Rechte des Betrachters aus GET /api/me ({@link accountViewerRights}). */
@@ -86,7 +84,7 @@ export default function AccountsPage({ apiClient, rights, schoolName = appEnv.ap
     void load();
   }, [load]);
 
-  async function run(action: () => Promise<string>): Promise<boolean> {
+  async function run(action: () => Promise<string>) {
     setBusy(true);
     setNotice(null);
     setError(null);
@@ -94,19 +92,18 @@ export default function AccountsPage({ apiClient, rights, schoolName = appEnv.ap
     try {
       setNotice(await action());
       await load();
-      return true;
     } catch (err) {
       setError(describeFailure(err));
-      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  const invite = (address: string, name: string) =>
-    run(async () => {
+  const invite = (address: string, name: string, clearForm: () => void) =>
+    void run(async () => {
       const body = { ...(address && { email: address }), ...(name && { login_name: name }) };
       const { data } = await apiClient.post<InvitationResponse>('/api/accounts/invitations', body);
+      clearForm();
       if (data.invite_code) {
         setCard(cardFor(data, data.invite_code));
         return `Einladung für ${data.account.login_name} erstellt.`;
