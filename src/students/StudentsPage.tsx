@@ -65,6 +65,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
     setSearchText('');
     setPage(1);
     setQuery('');
+    setStatus('active');
   };
 
   const submit = async (event: FormEvent) => {

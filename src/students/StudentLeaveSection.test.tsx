@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import StudentDetail from './StudentDetail';
-import { leaveState, type StudentLeave } from './students';
+import { candidateLabel, leaveState, type StudentLeave } from './students';
 import { fakeClient, type FakeCall } from '../test/fakeHttp';
 
 const TODAY = '2026-11-21';
@@ -39,11 +39,17 @@ function setup({ leaves: initial = [] as StudentLeave[], canManage = true, extra
 const section = async () => within((await screen.findByRole('heading', { name: 'Status und Austritt' })).closest('section, div')!);
 
 describe('leaveState', () => {
-  it('unterscheidet keinen, geplanten und wirksamen Austritt allein nach dem Datum', () => {
-    expect(leaveState([], TODAY)).toEqual({ kind: 'none' });
-    expect(leaveState([{ id: 'a', last_day: '2026-10-01', returns_on: '2026-10-10' }], TODAY)).toEqual({ kind: 'none' });
-    expect(leaveState([{ id: 'a', last_day: TODAY, returns_on: null }], TODAY).kind).toBe('planned');
-    expect(leaveState([{ id: 'a', last_day: '2026-11-20', returns_on: null }], TODAY).kind).toBe('left');
+  it('unterscheidet keinen, geplanten und wirksamen Austritt und eine geplante Rueckkehr nach dem Status der API', () => {
+    expect(leaveState([], 'active')).toEqual({ kind: 'none' });
+    expect(leaveState([{ id: 'a', last_day: '2026-10-01', returns_on: '2026-10-10' }], 'active')).toEqual({ kind: 'none' });
+    expect(leaveState([{ id: 'a', last_day: TODAY, returns_on: null }], 'active').kind).toBe('planned');
+    expect(leaveState([{ id: 'a', last_day: '2026-11-20', returns_on: null }], 'left').kind).toBe('left');
+    expect(leaveState([{ id: 'a', last_day: '2026-11-20', returns_on: '2026-12-01' }], 'left').kind).toBe('returning');
+  });
+
+  it('kennzeichnet Ausgetretene in der Auswahl', () => {
+    expect(candidateLabel({ ...anna, status: 'active' })).toBe('Müller, Anna');
+    expect(candidateLabel({ ...anna, status: 'left' })).toBe('Müller, Anna (ausgetreten)');
   });
 });
 
@@ -108,6 +114,21 @@ describe('Schueler/in: Austritt', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Rückkehr gespeichert: ab 21.11.2026 wieder aktiv.');
     expect(writes()).toEqual([expect.objectContaining({ url: '/api/students/s1/return', data: { returns_on: TODAY } })]);
+  });
+
+  it('nennt eine geplante Rueckkehr und erlaubt einen neuen Austritt erst ab ihr', async () => {
+    const { writes } = setup({ leaves: [{ id: 'l1', last_day: '2026-10-31', returns_on: '2026-12-07' }] });
+    const s = await section();
+    expect(s.getByText('ausgetreten')).toBeInTheDocument();
+    expect(s.getByText('Ausgetreten seit 01.11.2026. Rückkehr am 07.12.2026 geplant.')).toBeInTheDocument();
+    const field = s.getByLabelText('Stichtag (letzter Tag an der Schule)');
+    expect(field).toHaveValue('2026-12-07');
+
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-12-01');
+    expect(s.getByRole('alert')).toHaveTextContent('Tag der Rückkehr');
+    expect(s.getByRole('button', { name: 'Austritt speichern' })).toBeDisabled();
+    expect(writes()).toHaveLength(0);
   });
 
   it('uebersetzt eine Ablehnung der API', async () => {

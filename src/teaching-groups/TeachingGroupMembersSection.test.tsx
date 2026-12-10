@@ -142,7 +142,7 @@ describe('Fachgruppe: Mitglieder', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Suchen' }));
 
     expect(await screen.findByText('Es werden nur die ersten 50 Treffer angezeigt. Bitte die Suche eingrenzen.')).toBeInTheDocument();
-    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Mus', per_page: 50 });
+    expect(calls.find((c) => c.url === '/api/students')?.params).toEqual({ q: 'Mus', status: 'all', per_page: 50 });
   });
 
   it('zeigt eine leere Liste', async () => {

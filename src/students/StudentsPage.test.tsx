@@ -55,6 +55,19 @@ describe('Schueler/innen: Status-Filter', () => {
     await waitFor(() => expect(lastNames()).toEqual(['Müller', 'Müller', 'Zander', 'Klein']));
   });
 
+  it('setzt mit der Suche auch den Filter zurueck', async () => {
+    const { reads } = setup({ initial: [...ALL, student('s4', 'Dora', 'Klein', null, 'left')] });
+    await screen.findByRole('rowheader', { name: 'Zander' });
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'left');
+    await screen.findByRole('rowheader', { name: 'Klein' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Zurücksetzen' }));
+
+    await screen.findByRole('rowheader', { name: 'Zander' });
+    expect(screen.getByLabelText('Status')).toHaveValue('active');
+    expect(reads().at(-1)?.params).toEqual({ status: 'active', page: 1, per_page: PER_PAGE });
+  });
+
   it('sagt, wenn es keine ausgetretenen gibt', async () => {
     setup();
 
