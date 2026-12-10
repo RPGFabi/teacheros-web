@@ -1,10 +1,11 @@
 import { errorCode } from '../api/errors';
+import type { AccountActionName } from './access';
 
 /**
- * Welche Aktion der Kontodetailansicht scheiterte; davon haengen nur wenige Texte ab (Review #12: eine Tabelle statt je
- * Aktion eine eigene).
+ * Welche Aktion der Kontodetailansicht scheiterte: eine Aktion am Konto oder `assign` (Rollen und Einzelrechte); davon haengen
+ * nur wenige Texte ab (Review #12: eine Tabelle statt je Aktion eine eigene).
  */
-export type Flow = 'assign' | 'deactivate' | 'reactivate' | 'revoke' | 'resetTotp' | 'resync';
+export type Flow = 'assign' | AccountActionName;
 
 interface FlowText {
   /** Wenn die Aktion mit einem Code scheitert, den die Tabelle nicht kennt. */
@@ -27,12 +28,12 @@ const FLOWS: Record<Flow, FlowText> = {
     permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen es deshalb nicht deaktivieren.',
     notActive: 'Nur aktive Konten lassen sich deaktivieren.'
   },
-  revoke: {
+  revoke_sessions: {
     fallback: 'Die Sitzungen konnten nicht beendet werden. Bitte versuchen Sie es erneut.',
     permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen deshalb seine Sitzungen nicht beenden.',
     notActive: 'Nur bei aktiven Konten lassen sich die Sitzungen beenden.'
   },
-  resetTotp: {
+  reset_totp: {
     fallback: 'Das TOTP konnte nicht zurückgesetzt werden. Bitte versuchen Sie es erneut.',
     permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen deshalb sein TOTP nicht zurücksetzen.',
     notActive: 'Bei Konten, die noch nicht angenommen wurden, gibt es kein TOTP zurückzusetzen.'
@@ -42,7 +43,7 @@ const FLOWS: Record<Flow, FlowText> = {
     permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen es deshalb nicht reaktivieren.',
     unchanged: 'Das Konto bleibt deaktiviert'
   },
-  resync: {
+  resync_login: {
     fallback: 'Der Abgleich konnte nicht wiederholt werden. Bitte versuchen Sie es erneut.',
     permissionNotHeld: 'Sie besitzen nicht alle dafür nötigen Rechte.',
     unchanged: 'Der Abgleich bleibt offen'

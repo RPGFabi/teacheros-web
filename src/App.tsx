@@ -3,8 +3,9 @@ import { Button, Card } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { visiblePortals, type PortalId } from './app/routes';
 import AccountPage, { type Me } from './account/AccountPage';
-import { ACCOUNT_DETAIL_PERMISSIONS, hasPermission } from './account/permissions';
+import { hasPermission } from './account/permissions';
 import AccountsPage from './accounts/AccountsPage';
+import { accountViewerRights } from './accounts/viewerRights';
 import RolesPage from './roles/RolesPage';
 import ClassesPage from './classes/ClassesPage';
 import SubjectsPage from './subjects/SubjectsPage';
@@ -100,13 +101,7 @@ export default function App({
       {portal.id === 'account' ? (
         <AccountPage me={me} error={meError} apiClient={apiClient} onSessionsRevoked={onReauthenticate} />
       ) : portal.id === 'accounts' ? (
-        <AccountsPage
-          apiClient={apiClient}
-          canInvite={hasPermission(me, 'accounts.invite')}
-          canViewAccess={hasPermission(me, 'accounts.view') && ACCOUNT_DETAIL_PERMISSIONS.some((permission) => hasPermission(me, permission))}
-          canAssignRoles={hasPermission(me, 'roles.assign')}
-          canAssignPermissions={hasPermission(me, 'permissions.assign')}
-        />
+        <AccountsPage apiClient={apiClient} rights={accountViewerRights(me)} />
       ) : portal.id === 'roles' ? (
         <RolesPage apiClient={apiClient} />
       ) : portal.id === 'school-years' ? (

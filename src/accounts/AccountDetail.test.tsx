@@ -45,7 +45,7 @@ const ACCESS: AccountAccess = {
 const path = `GET /api/accounts/${ID}/access`;
 const mount = (routes: Parameters<typeof fakeClient>[0], props: Partial<Parameters<typeof AccountDetail>[0]> = {}) => {
   const fake = fakeClient({ [path]: { data: ACCESS }, ...routes });
-  render(<AccountDetail apiClient={fake.client} accountId={ID} canAssign onBack={() => {}} {...props} />);
+  render(<AccountDetail apiClient={fake.client} accountId={ID} rights={{ assignRoles: true, assignPermissions: false }} onBack={() => {}} {...props} />);
   return fake;
 };
 
@@ -148,7 +148,7 @@ describe('Kontodetail: Rollen vergeben und entziehen', () => {
   });
 
   it('sperrt ohne roles.assign alle Aktionen mit Begruendung, auch wenn die Rolle sonst erlaubt waere', async () => {
-    mount({}, { canAssign: false });
+    mount({}, { rights: { assignRoles: false, assignPermissions: false } });
 
     const button = await screen.findByRole('button', { name: 'Rolle hinzufügen: Sekretariat' });
     expect(button).toBeDisabled();
@@ -236,7 +236,7 @@ const PERMISSION_ACTIONS = [
 describe('Kontodetail: Einzelrechte (Ticket #36)', () => {
   const GRANT = `POST /api/accounts/${ID}/permissions/grant`;
   const mountWith = (routes: Parameters<typeof fakeClient>[0] = {}, props: Partial<Parameters<typeof AccountDetail>[0]> = {}) =>
-    mount({ [path]: { data: { ...ACCESS, permission_actions: PERMISSION_ACTIONS } }, ...routes }, { canAssignPermissions: true, ...props });
+    mount({ [path]: { data: { ...ACCESS, permission_actions: PERMISSION_ACTIONS } }, ...routes }, { rights: { assignRoles: true, assignPermissions: true }, ...props });
 
   it('zeigt einen Abschnitt Einzelrechte mit Herkunft und der passenden Aktion je Recht', async () => {
     mountWith();
@@ -260,7 +260,7 @@ describe('Kontodetail: Einzelrechte (Ticket #36)', () => {
   });
 
   it('sperrt ohne permissions.assign alle Aktionen mit Begruendung', async () => {
-    mountWith({}, { canAssignPermissions: false });
+    mountWith({}, { rights: { assignRoles: true, assignPermissions: false } });
 
     const button = await screen.findByRole('button', { name: 'Einzelrecht gewähren: Rollen verwalten' });
     expect(button).toBeDisabled();

@@ -1,3 +1,25 @@
+import type { RoleProtection } from '../roles/roles';
+
+/** Rollen-Aktionen an einem Konto (`role_actions[].action`, Ticket #34): vergeben oder entziehen. */
+export const ROLE_ASSIGNMENT_ACTIONS = ['assign', 'revoke'] as const;
+export type RoleAssignmentAction = (typeof ROLE_ASSIGNMENT_ACTIONS)[number];
+
+/**
+ * Einzelrecht-Aktionen (`permission_actions[].action`, Ticket #36): `grant` (gewaehren), `withdraw` (trotz Rolle entziehen),
+ * `clear` (zuruecksetzen: es gilt wieder, was die Rollen ergeben). Der Wert ist zugleich der letzte Teil der Route.
+ */
+export const PERMISSION_OVERRIDE_ACTIONS = ['grant', 'withdraw', 'clear'] as const;
+export type PermissionOverrideAction = (typeof PERMISSION_OVERRIDE_ACTIONS)[number];
+
+/**
+ * Aktionen am Konto selbst (`account_actions[].action`), in der Reihenfolge der API: `deactivate` (Ticket #41),
+ * `revoke_sessions` (Sitzungen beenden, Ticket #48), `reset_totp` (TOTP zuruecksetzen, Ticket #49), `resync_login`
+ * („Abgleich wiederholen“, Tickets #42, #47; nur solange ein Aufruf offen ist) und `reactivate` (Ticket #43; nur bei
+ * deaktivierten Konten). Was die Ansicht zu jeder Aktion zeigt und aufruft, steht in `accountActions.ts`.
+ */
+export const ACCOUNT_ACTIONS = ['deactivate', 'revoke_sessions', 'reset_totp', 'resync_login', 'reactivate'] as const;
+export type AccountActionName = (typeof ACCOUNT_ACTIONS)[number];
+
 /** Herkunft eines Rechts laut `GET /api/accounts/{id}/access` (Ticket #34). */
 export type PermissionSource =
   | { kind: 'role'; role_id: string; role_key: string; role_name: string }
@@ -20,33 +42,26 @@ export interface RoleAction {
   role_id: string;
   role_key: string;
   role_name: string;
-  action: 'assign' | 'revoke';
+  action: RoleAssignmentAction;
   allowed: boolean;
   code: string | null;
   reason: string | null;
 }
 
-/**
- * Die fuer den Betrachter moegliche Einzelrecht-Aktion zu einem Katalogrecht (Ticket #36): `grant` (gewaehren),
- * `withdraw` (trotz Rolle entziehen) oder `clear` (zuruecksetzen: es gilt wieder, was die Rollen ergeben).
- * Gesperrt mit Code und deutscher Begruendung.
- */
+/** Die fuer den Betrachter moegliche Einzelrecht-Aktion zu einem Katalogrecht (Ticket #36); gesperrt mit Code und deutscher Begruendung. */
 export interface PermissionAction {
   permission: string;
   name: string;
   group: string;
-  action: 'grant' | 'withdraw' | 'clear';
+  action: PermissionOverrideAction;
   allowed: boolean;
   code: string | null;
   reason: string | null;
 }
 
-/**
- * Eine Aktion am Konto selbst (Ticket #41: `deactivate`; Ticket #42: `resync_login` = „Abgleich wiederholen“, nur solange
- * der Abgleich offen ist; Ticket #43: `reactivate`, nur bei deaktivierten Konten; Ticket #48: `revoke_sessions` = Sitzungen beenden; Ticket #49: `reset_totp` = TOTP zuruecksetzen); gesperrt mit Code und deutscher Begruendung.
- */
+/** Eine Aktion am Konto selbst ({@link ACCOUNT_ACTIONS}); gesperrt mit Code und deutscher Begruendung. */
 export interface AccountAction {
-  action: 'deactivate' | 'resync_login' | 'reactivate' | 'revoke_sessions' | 'reset_totp';
+  action: AccountActionName;
   allowed: boolean;
   code: string | null;
   reason: string | null;
@@ -82,7 +97,7 @@ export interface AccountAccess {
     open_calls?: OpenCall[];
     mfa_required: boolean;
   };
-  roles?: { id: string; key: string; name: string; protection: string; requires_mfa: boolean }[];
+  roles?: { id: string; key: string; name: string; protection: RoleProtection; requires_mfa: boolean }[];
   permissions?: PermissionRow[];
   role_actions?: RoleAction[];
   permission_actions?: PermissionAction[];

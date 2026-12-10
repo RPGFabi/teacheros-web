@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { Button, Card, ConfirmDialog } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import RoleForm, { type RolePayload } from './RoleForm';
-import { blockedReason, describeRoleFailure, permissionName, protectionLabel, type CatalogEntry, type CreateAction, type RoleAction, type RoleRow, type RolesResponse } from './roles';
+import { blockedReason, describeRoleFailure, permissionName, protectionLabel, roleAction, type CatalogEntry, type CreateAction, type RoleRow, type RolesResponse } from './roles';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -128,7 +128,7 @@ export default function RolesPage({ apiClient }: Props) {
           role={editor.role}
           catalog={catalog}
           permissionActions={editor.role ? editor.role.permission_actions : (create?.permission_actions ?? [])}
-          mfaAction={editor.role ? (editor.role.actions.find((a) => a.action === 'set_mfa') ?? REFUSED) : null}
+          mfaAction={editor.role ? (roleAction(editor.role, 'set_mfa') ?? REFUSED) : null}
           busy={busy}
           onSubmit={(payload) => void save(editor.role, payload)}
           onCancel={() => setEditor(null)}
@@ -191,8 +191,8 @@ export default function RolesPage({ apiClient }: Props) {
                     <RoleActions
                       role={role}
                       busy={busy}
-                      editReason={blockedReason(findAction(role, 'edit'))}
-                      deleteReason={blockedReason(findAction(role, 'delete'))}
+                      editReason={blockedReason(roleAction(role, 'edit'))}
+                      deleteReason={blockedReason(roleAction(role, 'delete'))}
                       onEdit={() => startEditor(role)}
                       onDelete={() => setDeleting(role)}
                     />
@@ -207,7 +207,6 @@ export default function RolesPage({ apiClient }: Props) {
   );
 }
 
-const findAction = (role: RoleRow, action: RoleAction['action']) => role.actions.find((a) => a.action === action);
 const REFUSED = { allowed: false, code: null, reason: null };
 
 interface ActionsProps {
