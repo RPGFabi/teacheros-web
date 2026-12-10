@@ -21,10 +21,12 @@ export interface ClassMembership {
   status: AssignmentStatus | string;
 }
 
-/** Antwort von `GET /api/class-memberships?class_id=…&on=…`: die Mitglieder an dem Tag. */
+/** Antwort von `GET /api/class-memberships?class_id=…&on=…`: die Mitglieder an dem Tag und die erst danach beginnenden. */
 export interface MembersOn {
   on: string;
   class_memberships: ClassMembership[];
+  /** Mitgliedschaften, die erst nach `on` beginnen, nach Beginn (Review #73); sonst wären sie in der Liste zum Tag unsichtbar. */
+  upcoming: ClassMembership[];
 }
 
 /** Antwort von `POST /api/class-memberships/:id/change`: die beendete und die neue Mitgliedschaft. */

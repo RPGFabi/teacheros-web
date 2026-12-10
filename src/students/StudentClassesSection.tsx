@@ -23,7 +23,7 @@ const STATUS_VARIANT: Record<string, 'success' | 'primary' | 'neutral'> = { runn
  * Abschnitt „Klassen“ im Detail einer Schüler/in (Ticket #73; Glossar: Klassenmitgliedschaft, Klassenwechsel): die
  * Klassenhistorie (die neueste zuerst) und, mit `students.manage`, „Klasse wechseln“ (Zielklasse im selben Schuljahr, Stichtag =
  * erster Tag in der neuen Klasse, frühestens heute; die alte Mitgliedschaft endet am Vortag) und „Beenden“. Die wählbaren
- * Zielklassen kommen von `GET /api/classes/selectable` (Recht `classes.view`).
+ * Zielklassen kommen von `GET /api/class-memberships/:id/change-targets` (nur `students.manage`, nicht `classes.view`).
  */
 export default function StudentClassesSection({ apiClient, studentId, canManage, today = deviceToday() }: Props) {
   const formId = useId();
@@ -52,7 +52,7 @@ export default function StudentClassesSection({ apiClient, studentId, canManage,
     setTargets(null);
     setTargetsError(false);
     try {
-      const { data } = await apiClient.get<{ classes: SchoolClass[] }>('/api/classes/selectable', { params: { school_year_id: membership.class.school_year.id } });
+      const { data } = await apiClient.get<{ classes: SchoolClass[] }>(`${MEMBERSHIPS_ENDPOINT}/${membership.id}/change-targets`);
       setTargets(data.classes.filter((c) => c.id !== membership.class_id));
     } catch {
       setTargetsError(true);
