@@ -20,6 +20,7 @@ function setup({ canManage = true, duplicates = [] as string[], extra = {} }: { 
       return { data: { student: current, possible_duplicates: [] } };
     },
     'POST /api/students/s1/delete': { data: { deleted: true, id: 's1' } },
+    'GET /api/class-memberships': { data: { class_memberships: [] } },
     ...extra
   });
   render(<StudentDetail apiClient={client} studentId="s1" canManage={canManage} onBack={onBack} onDeleted={onDeleted} />);
@@ -139,7 +140,7 @@ describe('Schueler/in: Name aendern', () => {
     await userEvent.click(f.getByRole('button', { name: 'Speichern' }));
 
     expect(await screen.findAllByRole('alert')).not.toHaveLength(0);
-    await waitFor(() => expect(reads().length).toBeGreaterThan(1));
+    await waitFor(() => expect(reads().filter((c) => c.url === '/api/students/s1').length).toBeGreaterThan(1));
   });
 });
 
