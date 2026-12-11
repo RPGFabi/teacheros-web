@@ -67,13 +67,58 @@ describe('Inventar-Portal: Aufbau', () => {
     expect(calls.some((c) => c.url === '/api/inventory/areas')).toBe(true);
   });
 
-  it('blendet Inhalte ohne inventory.view aus: die Verwaltung sieht nur die Bereiche', async () => {
-    const { client } = fakeClient({ 'GET /api/inventory/areas': { data: { areas: [area('a1', 'Chemie')] } }, 'GET /api/inventory/accounts': { data: { accounts: [ADMIN] } } });
+  it('zeigt der Verwaltung alle Bereiche mit Inhalten, aber ohne Pflegefunktionen, wo sie nicht verantwortlich ist', async () => {
+    const chem = area('a1', 'Chemie', { selected_accounts: [] });
+    const { client } = fakeClient({
+      'GET /api/inventory/areas': { data: { areas: [chem] } },
+      'GET /api/inventory/accounts': { data: { accounts: [ADMIN] } },
+      'GET /api/inventory/items': { data: paged('items', [item('i1', '10000007', 'Mikroskop', chem)]) },
+      'GET /api/inventory/stocks': { data: paged('stocks', [stock('s1', 'Kreide', chem)]) },
+      'GET /api/inventory/locations': { data: { locations: [{ id: 'l1', area_id: 'a1', name: 'Schrank 1' }] } }
+    });
     render(<InventoryPage apiClient={client} canManage canView={false} />);
 
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
-    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Inventarbereiche']);
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche']);
+
+    // Einzelstuecke: lesbar, aber kein Anlegen und keine Aktionen
+    expect(await screen.findByRole('rowheader', { name: '10000007' })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Einzelstück anlegen' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Austragen|Bearbeiten|Löschen/ })).not.toBeInTheDocument();
+
+    // Bestaende: lesbar mit Buchungen, aber keine Buchungs- und Pflegefunktionen
+    await userEvent.click(within(nav).getByRole('button', { name: 'Bestände' }));
+    expect(await screen.findByRole('rowheader', { name: 'Kreide' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buchungen: Kreide' })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Bestand anlegen' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Zugang|Korrigieren|Austragen|Bearbeiten|Löschen/ })).not.toBeInTheDocument();
+
+    // Lagerorte: Liste ohne Formular und Aktionen
+    await userEvent.click(within(nav).getByRole('button', { name: 'Lagerorte' }));
+    expect(await screen.findByRole('rowheader', { name: 'Schrank 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Lagerort anlegen' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Umbenennen|Löschen/ })).not.toBeInTheDocument();
+
+    // Bereiche: Einrichten bleibt der Verwaltung
+    await userEvent.click(within(nav).getByRole('button', { name: 'Inventarbereiche' }));
     expect(await screen.findByRole('form', { name: 'Inventarbereich anlegen' })).toBeInTheDocument();
+  });
+
+  it('bietet der Verwaltung die Pflege dort, wo sie selbst verantwortlich ist', async () => {
+    const chem = mine('a1', 'Chemie', { selected_accounts: [] });
+    const physik = area('a2', 'Physik', { selected_accounts: [] });
+    const { client } = fakeClient({
+      'GET /api/inventory/areas': { data: { areas: [chem, physik] } },
+      'GET /api/inventory/items': { data: paged('items', [item('i1', '10000007', 'Mikroskop', chem), item('i2', '10000014', 'Beamer', physik)]) },
+      'GET /api/inventory/locations': { data: { locations: [] } }
+    });
+    render(<InventoryPage apiClient={client} canManage canView={false} />);
+
+    await screen.findByRole('rowheader', { name: '10000007' });
+    expect(screen.getByRole('button', { name: 'Austragen: 10000007' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Austragen: 10000014' })).not.toBeInTheDocument();
+    const form = screen.getByRole('form', { name: 'Einzelstück anlegen' });
+    expect(within(within(form).getByLabelText('Bereich')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Chemie']);
   });
 
   it('erklaert, wenn kein Bereich sichtbar ist, und bietet kein Anlegen an', async () => {
@@ -102,6 +147,7 @@ describe('Inventar: Bereiche', () => {
   const open = async (areas: Area[], routes: Routes = {}) => {
     const fake = fakeClient({ 'GET /api/inventory/areas': { data: { areas } }, 'GET /api/inventory/accounts': { data: { accounts: [ADMIN, RESP] } }, ...routes });
     render(<InventoryPage apiClient={fake.client} canManage canView={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Inventarbereiche' }));
     await screen.findByRole('form', { name: 'Inventarbereich anlegen' });
     return fake;
   };

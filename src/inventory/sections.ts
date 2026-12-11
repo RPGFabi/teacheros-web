@@ -7,7 +7,7 @@ export interface InventoryContext {
   apiClient: AxiosInstance;
   /** Die Bereiche, die das Konto sehen darf (Verwaltung: alle), mit den Rechten je Bereich. */
   areas: Area[];
-  /** Recht `inventory.manage`: Bereiche einrichten. */
+  /** Recht `inventory.manage`: Bereiche einrichten und alle Bereiche samt Inhalt lesen; pflegen darf das Konto Inhalte nur, wo `access.manage_content` gilt. */
   canManage: boolean;
   /** Recht `inventory.view`: Inhalte (Einzelstücke, Bestände, Lagerorte) lesen und, wo verantwortlich, pflegen. */
   canView: boolean;

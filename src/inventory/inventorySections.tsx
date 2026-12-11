@@ -2,7 +2,10 @@ import AreasSection from './AreasSection';
 import ItemsSection from './ItemsSection';
 import LocationsSection from './LocationsSection';
 import StocksSection from './StocksSection';
-import type { InventorySection } from './sections';
+import type { InventoryContext, InventorySection } from './sections';
+
+/** Inhalte liest, wer `inventory.view` oder `inventory.manage` hat (die Verwaltung sieht alle Bereiche, pflegt aber nur eigene). */
+const canRead = (c: InventoryContext): boolean => c.canView || c.canManage;
 
 /**
  * Die Abschnitte des Inventar-Portals in Anzeigereihenfolge (Ticket #86). Spätere Stufen hängen ihren Abschnitt an der
@@ -10,9 +13,9 @@ import type { InventorySection } from './sections';
  * `InventoryPage` bleibt unverändert.
  */
 export const inventorySections: InventorySection[] = [
-  { id: 'items', label: 'Einzelstücke', visible: (c) => c.canView, render: (c) => <ItemsSection {...c} /> },
-  { id: 'stocks', label: 'Bestände', visible: (c) => c.canView, render: (c) => <StocksSection {...c} /> },
-  { id: 'locations', label: 'Lagerorte', visible: (c) => c.canView, render: (c) => <LocationsSection {...c} /> },
+  { id: 'items', label: 'Einzelstücke', visible: canRead, render: (c) => <ItemsSection {...c} /> },
+  { id: 'stocks', label: 'Bestände', visible: canRead, render: (c) => <StocksSection {...c} /> },
+  { id: 'locations', label: 'Lagerorte', visible: canRead, render: (c) => <LocationsSection {...c} /> },
   { id: 'areas', label: 'Inventarbereiche', render: (c) => <AreasSection {...c} /> }
   // --- Stufe 2 (Ticket #87): Entnahme, Mindestbestand, Schäden. Hier einhängen.
 
