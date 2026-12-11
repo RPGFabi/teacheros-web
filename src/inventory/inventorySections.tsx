@@ -1,4 +1,5 @@
 import AreasSection from './AreasSection';
+import BooksSection, { booksArea } from './BooksSection';
 import DamagesSection from './DamagesSection';
 import ItemsSection from './ItemsSection';
 import LowStockSection from './LowStockSection';
@@ -25,8 +26,9 @@ export const inventorySections: InventorySection[] = [
   { id: 'withdrawal', label: 'Entnahme', visible: canRead, render: (c) => <WithdrawalSection {...c} /> },
   { id: 'low-stock', label: 'Mindestbestand', visible: canRead, render: (c) => <LowStockSection {...c} /> },
   { id: 'damages', label: 'Schäden', visible: canRead, render: (c) => <DamagesSection {...c} /> },
-  { id: 'qr', label: 'QR-Codes', visible: canRead, render: (c) => <QrSection {...c} /> }
+  { id: 'qr', label: 'QR-Codes', visible: canRead, render: (c) => <QrSection {...c} /> },
 
   // --- Stufe 3 (Ticket #88): Buchtitel, Exemplare, Etiketten. Hier einhängen.
+  { id: 'books', label: 'Bücher', visible: (c) => canRead(c) && booksArea(c.areas) !== undefined, render: (c) => <BooksSection {...c} /> },
 
 ];

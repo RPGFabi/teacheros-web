@@ -48,6 +48,8 @@ export default function ItemsSection({ apiClient, areas }: InventoryContext) {
   const { data, loadError, reload: load, busy, notice, error, run } = useResource<{ items: Item[] } & Paged, InventoryAction>(fetchItems, describeInventoryFailure);
 
   const managed = managedAreas(areas);
+  // In der Bücherverwaltung entstehen Einzelstücke als Exemplare eines Buchtitels (Ticket #88, Abschnitt „Bücher“).
+  const creatable = managed.filter((a) => a.kind !== 'books');
   const canManageIn = (item: Item) => managed.some((a) => a.id === item.area?.id);
 
   const search = (event: FormEvent) => {
@@ -64,7 +66,7 @@ export default function ItemsSection({ apiClient, areas }: InventoryContext) {
 
   return (
     <>
-      {managed.length > 0 && <ItemCreateForm apiClient={apiClient} areas={managed} busy={busy} run={run} />}
+      {creatable.length > 0 && <ItemCreateForm apiClient={apiClient} areas={creatable} busy={busy} run={run} />}
       {editing && !discarding && (
         <ItemEditForm
           key={editing.id}

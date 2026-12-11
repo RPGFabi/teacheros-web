@@ -192,6 +192,8 @@ const FAILURE_TEXTS: FailureTexts<InventoryAction> = {
     item_already_discarded: 'Das Einzelstück ist bereits ausgetragen.',
     item_not_discarded: 'Das Einzelstück ist nicht ausgetragen.',
     item_linked: 'Das Einzelstück wurde schon benutzt und lässt sich nicht löschen. Tragen Sie es stattdessen aus, dann bleibt es auffindbar.',
+    books_area_items_are_copies: 'In der Bücherverwaltung entstehen Einzelstücke als Exemplare eines Buchtitels. Bitte legen Sie sie im Abschnitt „Bücher“ an.',
+    copy_name_fixed: 'Der Name eines Exemplars ist der Titel des Buchtitels. Bitte ändern Sie ihn im Abschnitt „Bücher“.',
     stock_not_found: 'Den Bestand gibt es nicht oder Sie dürfen ihn nicht sehen. Die Liste wurde neu geladen.',
     stock_linked: 'Der Bestand wurde schon bebucht und lässt sich nicht löschen. Tragen Sie stattdessen die Menge aus.',
     unit_locked: 'Die Einheit lässt sich nach der ersten Buchung nicht mehr ändern.',
