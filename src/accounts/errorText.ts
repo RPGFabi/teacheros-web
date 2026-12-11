@@ -1,53 +1,19 @@
 import { errorCode } from '../api/errors';
+import { ACCOUNT_ACTION_SPECS, type AccountActionName, type FailureText } from './accountActions';
 
 /**
- * Welche Aktion der Kontodetailansicht scheiterte; davon haengen nur wenige Texte ab (Review #12: eine Tabelle statt je
- * Aktion eine eigene).
+ * Welche Aktion der Kontodetailansicht scheiterte: eine Aktion am Konto oder `assign` (Rollen und Einzelrechte); davon haengen
+ * nur wenige Texte ab (Review #12: eine Tabelle statt je Aktion eine eigene).
  */
-export type Flow = 'assign' | 'deactivate' | 'reactivate' | 'revoke' | 'resetTotp' | 'resync';
+export type Flow = 'assign' | AccountActionName;
 
-interface FlowText {
-  /** Wenn die Aktion mit einem Code scheitert, den die Tabelle nicht kennt. */
-  fallback: string;
-  /** `permission_not_held` (P2) heisst je Aktion etwas anderes. */
-  permissionNotHeld: string;
-  /** `account_not_active` heisst je Aktion etwas anderes; fehlt der Text, gilt der allgemeine. */
-  notActive?: string;
-  /** Was nach einem Fehler des Anmeldedienstes unveraendert bleibt (Satzanfang ohne Punkt), falls die Aktion ihn aufruft. */
-  unchanged?: string;
-}
-
-const FLOWS: Record<Flow, FlowText> = {
-  assign: {
-    fallback: 'Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle dafür nötigen Rechte und dürfen deshalb nichts vergeben, entziehen oder zurücksetzen.'
-  },
-  deactivate: {
-    fallback: 'Das Konto konnte nicht deaktiviert werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen es deshalb nicht deaktivieren.',
-    notActive: 'Nur aktive Konten lassen sich deaktivieren.'
-  },
-  revoke: {
-    fallback: 'Die Sitzungen konnten nicht beendet werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen deshalb seine Sitzungen nicht beenden.',
-    notActive: 'Nur bei aktiven Konten lassen sich die Sitzungen beenden.'
-  },
-  resetTotp: {
-    fallback: 'Das TOTP konnte nicht zurückgesetzt werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen deshalb sein TOTP nicht zurücksetzen.',
-    notActive: 'Bei Konten, die noch nicht angenommen wurden, gibt es kein TOTP zurückzusetzen.'
-  },
-  reactivate: {
-    fallback: 'Das Konto konnte nicht reaktiviert werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen es deshalb nicht reaktivieren.',
-    unchanged: 'Das Konto bleibt deaktiviert'
-  },
-  resync: {
-    fallback: 'Der Abgleich konnte nicht wiederholt werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle dafür nötigen Rechte.',
-    unchanged: 'Der Abgleich bleibt offen'
-  }
+/** Die Fehlertexte der Aktionen am Konto stehen bei der Aktion ({@link ACCOUNT_ACTION_SPECS}); hier nur die der Rollen und Einzelrechte. */
+const ASSIGN_FAILURE: FailureText = {
+  fallback: 'Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
+  permissionNotHeld: 'Sie besitzen nicht alle dafür nötigen Rechte und dürfen deshalb nichts vergeben, entziehen oder zurücksetzen.'
 };
+
+const failureText = (flow: Flow): FailureText => (flow === 'assign' ? ASSIGN_FAILURE : ACCOUNT_ACTION_SPECS[flow].failure);
 
 const AUTH_SERVICE_UNKNOWN_ACCOUNT = 'Der Anmeldedienst kennt dieses Konto nicht.';
 
@@ -74,7 +40,7 @@ const ERROR_TEXT: Record<string, string> = {
 /** Verstaendlicher Text zu einem fehlgeschlagenen Aufruf der API; unbekannte oder fehlende Codes ergeben den allgemeinen Text der Aktion. */
 export function describeFailure(err: unknown, flow: Flow): string {
   const code = errorCode(err);
-  const text = FLOWS[flow];
+  const text = failureText(flow);
   switch (code) {
     case 'permission_not_held':
       return text.permissionNotHeld;

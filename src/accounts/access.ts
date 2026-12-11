@@ -1,3 +1,15 @@
+import type { RoleProtection } from '../roles/roles';
+import type { AccountActionName } from './accountActions';
+
+/** Rollen-Aktionen an einem Konto (`role_actions[].action`, Ticket #34): vergeben oder entziehen. */
+export type RoleAssignmentAction = 'assign' | 'revoke';
+
+/**
+ * Einzelrecht-Aktionen (`permission_actions[].action`, Ticket #36): `grant` (gewaehren), `withdraw` (trotz Rolle entziehen),
+ * `clear` (zuruecksetzen: es gilt wieder, was die Rollen ergeben). Der Wert ist zugleich der letzte Teil der Route.
+ */
+export type PermissionOverrideAction = 'grant' | 'withdraw' | 'clear';
+
 /** Herkunft eines Rechts laut `GET /api/accounts/{id}/access` (Ticket #34). */
 export type PermissionSource =
   | { kind: 'role'; role_id: string; role_key: string; role_name: string }
@@ -20,33 +32,26 @@ export interface RoleAction {
   role_id: string;
   role_key: string;
   role_name: string;
-  action: 'assign' | 'revoke';
+  action: RoleAssignmentAction;
   allowed: boolean;
   code: string | null;
   reason: string | null;
 }
 
-/**
- * Die fuer den Betrachter moegliche Einzelrecht-Aktion zu einem Katalogrecht (Ticket #36): `grant` (gewaehren),
- * `withdraw` (trotz Rolle entziehen) oder `clear` (zuruecksetzen: es gilt wieder, was die Rollen ergeben).
- * Gesperrt mit Code und deutscher Begruendung.
- */
+/** Die fuer den Betrachter moegliche Einzelrecht-Aktion zu einem Katalogrecht (Ticket #36); gesperrt mit Code und deutscher Begruendung. */
 export interface PermissionAction {
   permission: string;
   name: string;
   group: string;
-  action: 'grant' | 'withdraw' | 'clear';
+  action: PermissionOverrideAction;
   allowed: boolean;
   code: string | null;
   reason: string | null;
 }
 
-/**
- * Eine Aktion am Konto selbst (Ticket #41: `deactivate`; Ticket #42: `resync_login` = „Abgleich wiederholen“, nur solange
- * der Abgleich offen ist; Ticket #43: `reactivate`, nur bei deaktivierten Konten; Ticket #48: `revoke_sessions` = Sitzungen beenden; Ticket #49: `reset_totp` = TOTP zuruecksetzen); gesperrt mit Code und deutscher Begruendung.
- */
+/** Eine Aktion am Konto selbst (`accountActions.ts`); gesperrt mit Code und deutscher Begruendung. */
 export interface AccountAction {
-  action: 'deactivate' | 'resync_login' | 'reactivate' | 'revoke_sessions' | 'reset_totp';
+  action: AccountActionName;
   allowed: boolean;
   code: string | null;
   reason: string | null;
@@ -82,7 +87,7 @@ export interface AccountAccess {
     open_calls?: OpenCall[];
     mfa_required: boolean;
   };
-  roles?: { id: string; key: string; name: string; protection: string; requires_mfa: boolean }[];
+  roles?: { id: string; key: string; name: string; protection: RoleProtection; requires_mfa: boolean }[];
   permissions?: PermissionRow[];
   role_actions?: RoleAction[];
   permission_actions?: PermissionAction[];

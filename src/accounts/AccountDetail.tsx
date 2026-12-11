@@ -1,25 +1,21 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Button, Card, ConfirmDialog } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { SYNC_PENDING_LABEL, statusLabel } from '../account/status';
-import type { AccountAccess, AccountAction, PermissionAction, RoleAction } from './access';
+import type { AccountAccess, PermissionAction, RoleAction } from './access';
+import { ACCOUNT_ACTION_NAMES, ACCOUNT_ACTION_SPECS, type AccountActionName, PERMISSION_OVERRIDE_SPECS, ROLE_ASSIGNMENT_SPECS } from './accountActions';
 import EffectivePermissions, { PermissionSources } from './EffectivePermissions';
 import { describeFailure, loadFailureText, openCallText, syncRejectionText, type Flow } from './errorText';
+import type { AccountViewerRights } from './viewerRights';
 
 interface Props {
   apiClient: AxiosInstance;
   accountId: string;
-  /** Recht `roles.assign` aus GET /api/me; ohne es sind Vergeben und Entziehen gesperrt (sichtbar, mit Begruendung). */
-  canAssign: boolean;
-  /** Recht `permissions.assign` aus GET /api/me; ohne es sind Einzelrechte gesperrt (sichtbar, mit Begruendung). */
-  canAssignPermissions?: boolean;
+  /** Die Rechte des Betrachters; ohne `assignRoles` bzw. `assignPermissions` sind Rollen bzw. Einzelrechte gesperrt (sichtbar, mit Begruendung). */
+  rights: Pick<AccountViewerRights, 'assignRoles' | 'assignPermissions'>;
   onBack: () => void;
 }
 
-const SYNC_PENDING_NOTICE = 'Der Abgleich mit dem Anmeldedienst ist noch offen; wiederholen Sie ihn im Abschnitt „Konto“.';
-const REVOCATION_PENDING_NOTICE = 'Sitzungen beendet. Der Anmeldedienst hat das noch nicht bestätigt; bis dahin lehnt die Anwendung jede Anfrage des Kontos ab. Wiederholen Sie den Abgleich im Abschnitt „Konto“.';
-const TOTP_RESET_DONE_NOTICE = 'TOTP zurückgesetzt. Alle Sitzungen des Kontos sind beendet; die Person muss TOTP neu einrichten.';
-const TOTP_RESET_PENDING_NOTICE = 'TOTP zurückgesetzt. Der Anmeldedienst hat das noch nicht bestätigt; bis dahin lehnt die Anwendung jede Anfrage des Kontos ab. Wiederholen Sie den Abgleich im Abschnitt „Konto“.';
 const NO_OPEN_CALLS: never[] = [];
 const NOT_ALLOWED = 'Diese Aktion ist nicht erlaubt.';
 const NO_RIGHT_REASON = 'Dafür fehlt Ihnen das Recht „Rollen vergeben und entziehen“.';
@@ -51,26 +47,6 @@ function ActionButton({ hintId, label, ariaLabel, blocked, busy, onClick }: {
   );
 }
 
-/** Eine Aktion im Abschnitt „Konto“: Ueberschrift, Erklaerung und Schaltflaeche mit Begruendung. */
-function ActionSection({ title, text, children }: { title: string; text: string; children: ReactNode }) {
-  return (
-    <>
-      <h3>{title}</h3>
-      <p>{text}</p>
-      {children}
-    </>
-  );
-}
-
-/** Die Aktionen am Konto, die vor dem Ausfuehren einen Bestaetigungsdialog zeigen. */
-type Confirmable = 'deactivate' | 'revoke' | 'resetTotp';
-
-const PERMISSION_VERBS = {
-  grant: { button: 'Gewähren', label: 'Einzelrecht gewähren', done: 'gewährt' },
-  withdraw: { button: 'Entziehen', label: 'Einzelrecht entziehen', done: 'entzogen' },
-  clear: { button: 'Zurücksetzen', label: 'Einzelrecht zurücksetzen', done: 'zurückgesetzt' }
-} as const;
-
 /**
  * Detailansicht eines Kontos (Ticket #34): Rollen einzeln hinzufuegen und entziehen, effektive Rechte mit Herkunft.
  * Welche Aktion erlaubt ist, entscheidet die API (`role_actions`); nicht erlaubte Aktionen bleiben sichtbar und
@@ -87,18 +63,19 @@ const PERMISSION_VERBS = {
  * Widerruf als offener Aufruf bestehen (`open_calls`) und die Ansicht nennt das.
  * TOTP zuruecksetzen (Ticket #49): „TOTP zurücksetzen …“ mit Bestaetigungsdialog im Abschnitt „Konto“ (Aktion `reset_totp`, auch bei deaktivierten
  * Konten; gesperrt sichtbar mit Begruendung); der Dialog nennt, dass die Person TOTP neu einrichten muss. Ob TOTP eingerichtet ist, zeigt die Ansicht nicht.
- * Die drei Aktionen mit Bestaetigung teilen sich einen Dialog (`confirming`); Schaltflaeche und Begruendung zeigt `ActionButton`.
+ * Was die Ansicht je Aktion am Konto zeigt und aufruft, steht in `accountActions.ts` (Ticket #37); die Aktionen mit Bestaetigung teilen
+ * sich einen Dialog (`confirming`); Schaltflaeche und Begruendung zeigt `ActionButton`.
  * Abgleich mit dem Anmeldedienst (Tickets #42, #47): ist ein Aufruf dort noch offen (`open_calls`, z. B. die Deaktivierung), steht im
  * Abschnitt „Konto“ je offenem Aufruf ein Satz mit dem Grund der Ablehnung und einmal „Abgleich wiederholen“ (Aktion
  * `resync_login`, holt alle nach; gesperrt sichtbar ohne Recht).
  */
-export default function AccountDetail({ apiClient, accountId, canAssign, canAssignPermissions = false, onBack }: Props) {
+export default function AccountDetail({ apiClient, accountId, rights, onBack }: Props) {
   const [access, setAccess] = useState<AccountAccess | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<Confirmable | null>(null);
+  const [confirming, setConfirming] = useState<AccountActionName | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -136,40 +113,18 @@ export default function AccountDetail({ apiClient, accountId, canAssign, canAssi
   const post = async (suffix: string, body?: unknown) => (await apiClient.post<AccountAccess>(`/api/accounts/${accountId}/${suffix}`, body)).data;
 
   const change = (role: RoleAction) => {
-    const assigning = role.action === 'assign';
-    return perform(
-      'assign',
-      () => (assigning ? post('roles', { role_id: role.role_id }) : post(`roles/${role.role_id}/revoke`)),
-      () => (assigning ? `Rolle ${role.role_name} vergeben.` : `Rolle ${role.role_name} entzogen.`)
-    );
+    const spec = ROLE_ASSIGNMENT_SPECS[role.action];
+    const { path, body } = spec.request(role.role_id);
+    return perform('assign', () => post(path, body), () => spec.done(role.role_name));
   };
 
   const changePermission = (item: PermissionAction) =>
-    perform('assign', () => post(`permissions/${item.action}`, { permission: item.permission }), () => `Einzelrecht „${item.name}“ ${PERMISSION_VERBS[item.action].done}.`);
+    perform('assign', () => post(`permissions/${item.action}`, { permission: item.permission }), () => `Einzelrecht „${item.name}“ ${PERMISSION_OVERRIDE_SPECS[item.action].done}.`);
 
-  function deactivate() {
-    return perform('deactivate', () => post('deactivate'), (data) => (data.account.open_calls?.length ? `Konto deaktiviert. ${SYNC_PENDING_NOTICE}` : 'Konto deaktiviert.'));
-  }
-
-  function revokeSessions() {
-    return perform(
-      'revoke',
-      () => post('revoke-sessions'),
-      (data) => (data.account.open_calls?.some((call) => call.operation === 'revoke_sessions') ? REVOCATION_PENDING_NOTICE : 'Alle Sitzungen beendet.')
-    );
-  }
-
-  function resetTotp() {
-    return perform(
-      'resetTotp',
-      () => post('reset-totp'),
-      (data) => (data.account.open_calls?.some((call) => call.operation === 'reset_totp') ? TOTP_RESET_PENDING_NOTICE : TOTP_RESET_DONE_NOTICE)
-    );
-  }
-
-  const reactivate = () => perform('reactivate', () => post('reactivate'), () => 'Konto reaktiviert.');
-
-  const resync = () => perform('resync', () => post('resync-login'), () => 'Abgleich mit dem Anmeldedienst nachgeholt.');
+  const runAccountAction = (name: AccountActionName) => {
+    const spec = ACCOUNT_ACTION_SPECS[name];
+    return perform(name, () => post(spec.path), spec.done);
+  };
 
   const back = <Button variant="secondary" onClick={onBack}>Zurück zur Kontenliste</Button>;
 
@@ -194,18 +149,21 @@ export default function AccountDetail({ apiClient, accountId, canAssign, canAssi
   // Rollen und Rechte liefert die API nur mit einem der drei Verwaltungsrechte; sonst zeigt die Ansicht nur das Konto.
   const { permissions, role_actions: roleActions, permission_actions: permissionActions } = access;
   const showsAccess = permissions !== undefined && roleActions !== undefined && permissionActions !== undefined;
-  const held = (roleActions ?? []).filter((a) => a.action === 'revoke');
-  const available = (roleActions ?? []).filter((a) => a.action === 'assign');
+  // Eine Rollenaktion, die diese Ansicht nicht kennt, wird uebersprungen (wie vor Ticket #37), statt die Ansicht abzubrechen.
+  const knownRoleActions = (roleActions ?? []).filter((a) => Object.prototype.hasOwnProperty.call(ROLE_ASSIGNMENT_SPECS, a.action));
+  const held = knownRoleActions.filter((a) => ROLE_ASSIGNMENT_SPECS[a.action].held);
+  const available = knownRoleActions.filter((a) => !ROLE_ASSIGNMENT_SPECS[a.action].held);
 
-  const roleRow = (role: RoleAction, label: string) => {
-    const blocked = !canAssign ? NO_RIGHT_REASON : blockedReason(role);
+  const roleRow = (role: RoleAction) => {
+    const blocked = !rights.assignRoles ? NO_RIGHT_REASON : blockedReason(role);
+    const spec = ROLE_ASSIGNMENT_SPECS[role.action];
     return (
       <li key={role.role_id}>
         <strong>{role.role_name}</strong>{' '}
         <ActionButton
           hintId={`role-hint-${role.role_id}`}
-          label={role.action === 'assign' ? 'Hinzufügen' : 'Entziehen'}
-          ariaLabel={`${label}: ${role.role_name}`}
+          label={spec.button}
+          ariaLabel={`${spec.label}: ${role.role_name}`}
           blocked={blocked}
           busy={busy}
           onClick={() => void change(role)}
@@ -214,42 +172,47 @@ export default function AccountDetail({ apiClient, accountId, canAssign, canAssi
     );
   };
 
-  const action = (name: AccountAction['action']) => access.account_actions.find((a) => a.action === name);
-  const deactivation = action('deactivate');
-  const revocation = action('revoke_sessions');
-  const totpReset = action('reset_totp');
-  const reactivation = action('reactivate');
+  const action = (name: AccountActionName) => access.account_actions.find((a) => a.action === name);
   const openCalls = access.account.open_calls ?? NO_OPEN_CALLS;
-  const resyncAction = openCalls.length > 0 ? action('resync_login') : undefined;
   const accountName = access.account.email ?? access.account.login_name;
+  const dialog = confirming ? ACCOUNT_ACTION_SPECS[confirming].confirm : undefined;
 
-  // Die Bestaetigungsdialoge der drei Aktionen; `run` laeuft nach dem Bestaetigen.
-  const dialogs: Record<Confirmable, { title: string; description: string; confirmText: string; run: () => Promise<void> }> = {
-    deactivate: {
-      title: `Konto „${accountName}“ deaktivieren?`,
-      description: 'Die Person kann sich nicht mehr anmelden, laufende Sitzungen enden sofort. Konto, Rollen und Daten bleiben erhalten; die Verwaltung kann das Konto später reaktivieren.',
-      confirmText: 'Deaktivieren',
-      run: deactivate
-    },
-    revoke: {
-      title: `Sitzungen von „${accountName}“ beenden?`,
-      description: 'Alle Sitzungen des Kontos enden sofort, auch auf anderen Geräten. Das Konto bleibt aktiv, Rollen und Daten bleiben erhalten; die Person muss sich neu anmelden.',
-      confirmText: 'Sitzungen beenden',
-      run: revokeSessions
-    },
-    resetTotp: {
-      title: `TOTP von „${accountName}“ zurücksetzen?`,
-      description: 'Die Person muss TOTP neu einrichten.',
-      confirmText: 'TOTP zurücksetzen',
-      run: resetTotp
+  /** Ein Abschnitt unter „Konto“ je Aktion ({@link ACCOUNT_ACTION_SPECS}): nur, wenn die API die Aktion anbietet, ausser bei `alwaysShown`. */
+  const accountActionSection = (name: AccountActionName) => {
+    const spec = ACCOUNT_ACTION_SPECS[name];
+    const entry = action(name);
+    if ((entry === undefined && !spec.alwaysShown) || (spec.showsOpenCalls && openCalls.length === 0)) {
+      return null;
     }
+    return (
+      <Fragment key={name}>
+        {spec.title && <h3>{spec.title}</h3>}
+        {spec.text && <p>{spec.text}</p>}
+        {spec.showsOpenCalls && (
+          <ul aria-label="Offene Aufrufe">
+            {openCalls.map((call) => (
+              <li key={call.operation}>
+                {openCallText(call.operation)}
+                {call.rejection_code && <> {syncRejectionText(call.rejection_code)}</>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <ActionButton
+          hintId={spec.hintId}
+          label={spec.label}
+          blocked={blockedReason(entry)}
+          busy={busy}
+          onClick={() => (spec.confirm ? setConfirming(name) : void runAccountAction(name))}
+        />
+      </Fragment>
+    );
   };
-  const dialog = confirming ? dialogs[confirming] : null;
 
   const permissionRow = (item: PermissionAction) => {
     const row = permissions?.find((p) => p.key === item.permission);
-    const blocked = !canAssignPermissions ? NO_PERMISSION_RIGHT_REASON : blockedReason(item);
-    const verb = PERMISSION_VERBS[item.action];
+    const blocked = !rights.assignPermissions ? NO_PERMISSION_RIGHT_REASON : blockedReason(item);
+    const verb = PERMISSION_OVERRIDE_SPECS[item.action];
     return (
       <tr key={item.permission}>
         <th scope="row">{item.name}</th>
@@ -284,54 +247,21 @@ export default function AccountDetail({ apiClient, accountId, canAssign, canAssi
       <Card>
         <section aria-label="Konto">
           <h2>Konto</h2>
-          <p>Eine Deaktivierung beendet laufende Sitzungen sofort, die Person kann sich nicht mehr anmelden. Rollen und Rechte bleiben erhalten.</p>
-          <ActionButton hintId="deactivate-hint" label="Deaktivieren …" blocked={blockedReason(deactivation)} busy={busy} onClick={() => setConfirming('deactivate')} />
-          {revocation && (
-            <ActionSection
-              title="Sitzungen beenden"
-              text="Beendet alle Sitzungen des Kontos auf allen Geräten, etwa nach einem Geräteverlust. Das Konto bleibt aktiv; die Person meldet sich danach neu an."
-            >
-              <ActionButton hintId="revoke-hint" label="Sitzungen beenden …" blocked={blockedReason(revocation)} busy={busy} onClick={() => setConfirming('revoke')} />
-            </ActionSection>
-          )}
-          {totpReset && (
-            <ActionSection
-              title="TOTP zurücksetzen"
-              text="Setzt den zweiten Faktor (TOTP) des Kontos zurück, etwa wenn Gerät und Recovery-Codes verloren sind. Alle Sitzungen enden; die Person muss TOTP danach neu einrichten."
-            >
-              <ActionButton hintId="reset-totp-hint" label="TOTP zurücksetzen …" blocked={blockedReason(totpReset)} busy={busy} onClick={() => setConfirming('resetTotp')} />
-            </ActionSection>
-          )}
-          {reactivation && (
-            <ActionSection title="Konto reaktivieren" text="Die Person kann sich danach wieder anmelden. Frühere Sitzungen bleiben beendet: Die Person muss sich danach neu anmelden.">
-              <ActionButton hintId="reactivate-hint" label="Reaktivieren" blocked={blockedReason(reactivation)} busy={busy} onClick={() => void reactivate()} />
-            </ActionSection>
-          )}
-          {resyncAction && (
-            <>
-              <h3>Abgleich mit dem Anmeldedienst offen</h3>
-              <ul aria-label="Offene Aufrufe">
-                {openCalls.map((call) => (
-                  <li key={call.operation}>
-                    {openCallText(call.operation)}
-                    {call.rejection_code && <> {syncRejectionText(call.rejection_code)}</>}
-                  </li>
-                ))}
-              </ul>
-              <ActionButton hintId="resync-hint" label="Abgleich wiederholen" blocked={blockedReason(resyncAction)} busy={busy} onClick={() => void resync()} />
-            </>
-          )}
+          {ACCOUNT_ACTION_NAMES.map(accountActionSection)}
         </section>
       </Card>
       <ConfirmDialog
-        open={dialog !== null}
-        title={dialog?.title ?? ''}
+        open={dialog !== undefined}
+        title={dialog?.title(accountName) ?? ''}
         description={dialog?.description ?? ''}
         confirmText={dialog?.confirmText ?? ''}
         variant="danger"
         onConfirm={() => {
+          const name = confirming;
           setConfirming(null);
-          void dialog?.run();
+          if (name) {
+            void runAccountAction(name);
+          }
         }}
         onCancel={() => setConfirming(null)}
       />
@@ -340,11 +270,11 @@ export default function AccountDetail({ apiClient, accountId, canAssign, canAssi
         <Card>
           <section aria-label="Rollen">
             <h2>Rollen</h2>
-            {held.length === 0 ? <p>Dieses Konto hat keine Rolle.</p> : <ul>{held.map((role) => roleRow(role, 'Rolle entziehen'))}</ul>}
+            {held.length === 0 ? <p>Dieses Konto hat keine Rolle.</p> : <ul>{held.map(roleRow)}</ul>}
             {available.length > 0 && (
               <>
                 <h3>Weitere Rollen</h3>
-                <ul>{available.map((role) => roleRow(role, 'Rolle hinzufügen'))}</ul>
+                <ul>{available.map(roleRow)}</ul>
               </>
             )}
           </section>
