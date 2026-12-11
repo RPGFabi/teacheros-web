@@ -61,7 +61,7 @@ describe('Inventar-Portal: Aufbau', () => {
 
     expect(screen.getByText('Inventarbereiche werden geladen …')).toBeInTheDocument();
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
-    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche']);
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche', 'Entnahme', 'Mindestbestand', 'Schäden', 'QR-Codes']);
     expect(within(nav).getByRole('button', { name: 'Einzelstücke' })).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('rowheader', { name: '10000007' })).toBeInTheDocument();
     expect(calls.some((c) => c.url === '/api/inventory/areas')).toBe(true);
@@ -79,7 +79,7 @@ describe('Inventar-Portal: Aufbau', () => {
     render(<InventoryPage apiClient={client} canManage canView={false} />);
 
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
-    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche']);
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche', 'Entnahme', 'Mindestbestand', 'Schäden', 'QR-Codes']);
 
     // Einzelstuecke: lesbar, aber kein Anlegen und keine Aktionen
     expect(await screen.findByRole('rowheader', { name: '10000007' })).toBeInTheDocument();
