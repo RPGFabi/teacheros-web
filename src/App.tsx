@@ -12,6 +12,7 @@ import SubjectsPage from './subjects/SubjectsPage';
 import SchoolSettingsPage from './school-settings/SchoolSettingsPage';
 import TeachingGroupsPage from './teaching-groups/TeachingGroupsPage';
 import StudentsPage from './students/StudentsPage';
+import InventoryPage from './inventory/InventoryPage';
 import TeachingPage from './teaching/TeachingPage';
 import SchoolYearsPage from './school-years/SchoolYearsPage';
 import MfaEnrollmentPage from './auth/MfaEnrollmentPage';
@@ -129,6 +130,8 @@ export default function App({
         />
       ) : portal.id === 'teaching' ? (
         <TeachingPage apiClient={apiClient} />
+      ) : portal.id === 'inventory' ? (
+        <InventoryPage apiClient={apiClient} canManage={hasPermission(me, 'inventory.manage')} canView={hasPermission(me, 'inventory.view')} />
       ) : portal.id === 'students' ? (
         <StudentsPage apiClient={apiClient} canManage={hasPermission(me, 'students.manage')} />
       ) : (
