@@ -4,6 +4,7 @@ import type { AxiosInstance } from 'axios';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
 import StudentDetail from './StudentDetail';
+import StudentImport from './StudentImport';
 import { describeStudentFailure, duplicateHint, PER_PAGE, STATUS_LABEL, studentFormProblem, type StudentAction, type StudentPage, type StudentResult, type StudentStatusFilter } from './students';
 
 const EMPTY_TEXT: Record<StudentStatusFilter, string> = {
@@ -22,7 +23,7 @@ interface Props {
  * Seite „Schüler/innen“ (Ticket #72): die Schüler/innen der Schulinstanz, seitenweise nach Nachname, dann Vorname, mit
  * Namenssuche, dem Filter aktiv/ausgetreten/alle (Standard aktiv, Ticket #75) und, mit `students.manage`, dem Anlegen mit Vor- und Nachnamen und optionalem Geburtsdatum. Ein Klick auf
  * „Details“ öffnet die Detailansicht ({@link StudentDetail}) mit Namensänderung und Löschen. Gleicher Name und gleiches
- * Geburtsdatum ergeben nur einen Hinweis. Suche und Seiten laufen über die API; die Tabelle wird auf dem Smartphone per CSS zu
+ * Geburtsdatum ergeben nur einen Hinweis. „Aus CSV importieren“ öffnet den Import ({@link StudentImport}, Ticket #21). Suche und Seiten laufen über die API; die Tabelle wird auf dem Smartphone per CSS zu
  * Karten (`data-label` je Zelle).
  */
 export default function StudentsPage({ apiClient, canManage }: Props) {
@@ -34,6 +35,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
   const [lastName, setLastName] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
 
   const fetchStudents = useCallback(async () => {
@@ -111,9 +113,26 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
     );
   }
 
+  if (importing) {
+    return (
+      <StudentImport
+        apiClient={apiClient}
+        onBack={() => {
+          setImporting(false);
+          void load();
+        }}
+      />
+    );
+  }
+
   return (
     <main className="content">
       <h1>Schüler/innen</h1>
+      {canManage && (
+        <p>
+          <Button variant="secondary" onClick={() => setImporting(true)}>Aus CSV importieren</Button>
+        </p>
+      )}
       {canManage && (
         <Card>
           <form aria-label="Schüler/in anlegen" onSubmit={(event) => void submit(event)}>
