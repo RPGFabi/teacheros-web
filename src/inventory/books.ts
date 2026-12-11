@@ -79,6 +79,11 @@ export function isIsbn(text: string): boolean {
   return normalizeIsbn(text) !== null;
 }
 
+/** Ist ein gescannter Strichcode eine ISBN? Wie die API: zehn reine Ziffern sind ein gewöhnlicher Strichcode (die ISBN steht auf Büchern als EAN-13). */
+export function isIsbnBarcode(code: string): boolean {
+  return !/^\d{10}$/.test(code.trim()) && isIsbn(code);
+}
+
 /** Hinweis zur Anzahl der Exemplare, die auf einmal entstehen (ganze Zahl von 1 bis 200), oder `undefined`. */
 export function copiesQuantityProblem(text: string): string | undefined {
   const trimmed = text.trim();

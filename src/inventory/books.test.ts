@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios';
 import { describe, expect, it } from 'vitest';
-import { bytesToBase64, copiesQuantityProblem, describeBooksFailure, isIsbn, titleFormProblem } from './books';
+import { bytesToBase64, copiesQuantityProblem, describeBooksFailure, isIsbn, isIsbnBarcode, titleFormProblem } from './books';
 
 const failure = (status: number, data?: Record<string, unknown>) =>
   new AxiosError('x', 'ERR_BAD_REQUEST', undefined, null, { data: data ?? {}, status, statusText: '', headers: {}, config: {} as never });
@@ -11,6 +11,11 @@ describe('ISBN erkennen (wie die API: ISBN-13 mit 978/979 und ISBN-10)', () => {
   });
   it.each(['9783161484101', '4006381333931', '0306406153', '10000007', 'MB-0042', '', '03064X6152'])('%s ist keine ISBN', (text) => {
     expect(isIsbn(text)).toBe(false);
+  });
+  it('zehn reine Ziffern im Strichcode sind keine ISBN', () => {
+    expect(isIsbnBarcode('0306406152')).toBe(false);
+    expect(isIsbnBarcode('0-306-40615-2')).toBe(true);
+    expect(isIsbnBarcode('9783161484100')).toBe(true);
   });
 });
 

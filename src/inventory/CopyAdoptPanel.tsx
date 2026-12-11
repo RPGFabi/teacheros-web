@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Card } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import ScanInput from './ScanInput';
-import { describeBooksFailure, ISBN_NOT_COPY_NUMBER_TEXT, isIsbn, type Copy } from './books';
+import { describeBooksFailure, ISBN_NOT_COPY_NUMBER_TEXT, isIsbnBarcode, type Copy } from './books';
 
 interface Entry {
   key: number;
@@ -31,7 +31,7 @@ export default function CopyAdoptPanel({ apiClient, titleId, onAdopted }: { apiC
     setLog((entries) => [{ key: ++counter.current, code, status, text }, ...entries].slice(0, MAX_LOG));
 
   const scan = (code: string) => {
-    if (isIsbn(code)) {
+    if (isIsbnBarcode(code)) {
       push(code, 'error', ISBN_NOT_COPY_NUMBER_TEXT);
       return;
     }
