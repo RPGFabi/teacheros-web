@@ -4,6 +4,7 @@ import type { AxiosInstance } from 'axios';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
 import CopyAdoptPanel from './CopyAdoptPanel';
+import CopyLoanHistory from './CopyLoanHistory';
 import LabelSheet, { type LabelData } from './LabelSheet';
 import Pager from './Pager';
 import { copiesQuantityProblem, describeBooksFailure, MAX_COPIES_AT_ONCE, newRequestId, type BookTitle, type BooksAction, type Copy } from './books';
@@ -30,6 +31,7 @@ export default function BookTitleDetail({ apiClient, titleId, canManage, onBack 
   const [discarding, setDiscarding] = useState<Copy | null>(null);
   const [deleting, setDeleting] = useState<Copy | null>(null);
   const [labels, setLabels] = useState<LabelData[] | null>(null);
+  const [history, setHistory] = useState<Copy | null>(null);
   const [created, setCreated] = useState<Copy[] | null>(null);
 
   const fetchTitle = useCallback(async () => (await apiClient.get<{ title: BookTitle }>(`/api/inventory/books/titles/${titleId}`)).data.title, [apiClient, titleId]);
@@ -197,6 +199,12 @@ export default function BookTitleDetail({ apiClient, titleId, canManage, onBack 
                       {canManage && (
                         <>
                           {' '}
+                          <Button variant="secondary" aria-label={`Ausleihhistorie: ${copy.number}`} onClick={() => setHistory(copy)}>Ausleihen</Button>
+                        </>
+                      )}
+                      {canManage && (
+                        <>
+                          {' '}
                           {copy.status === 'discarded' ? (
                             <Button variant="secondary" disabled={busy} aria-label={`Zurückholen: ${copy.number}`} onClick={() => void act('restore', copy, 'restore', `Exemplar ${copy.number} zurückgeholt.`)}>Zurückholen</Button>
                           ) : (
@@ -213,6 +221,7 @@ export default function BookTitleDetail({ apiClient, titleId, canManage, onBack 
           </>
         )}
       </Card>
+      {history !== null && <CopyLoanHistory key={history.id} apiClient={apiClient} copy={history} onClose={() => setHistory(null)} />}
       {labels !== null && <LabelSheet labels={labels} onClose={() => setLabels(null)} />}
     </>
   );
