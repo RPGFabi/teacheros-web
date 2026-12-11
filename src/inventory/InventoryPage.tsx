@@ -2,8 +2,10 @@ import { useCallback, useState } from 'react';
 import { Button, Card } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { useResource } from '../shared/useResource';
+import InventoryLinkView from './InventoryLinkView';
 import { inventorySections } from './inventorySections';
 import type { Area } from './inventory';
+import type { InventoryLink } from './qr';
 import type { InventoryContext } from './sections';
 
 interface Props {
@@ -12,6 +14,10 @@ interface Props {
   canManage: boolean;
   /** Recht `inventory.view` aus GET /api/me: Inhalte lesen und, wo verantwortlich, pflegen. */
   canView: boolean;
+  /** Ein geöffneter QR-Code (Ticket #87): zeigt vor den Abschnitten die Entnahme oder die Schadensmeldung. */
+  link?: InventoryLink | null;
+  /** Der Link wurde abgeschlossen; die Adresse der Seite wird zurückgesetzt. */
+  onLinkDone?: () => void;
 }
 
 /**
@@ -19,7 +25,7 @@ interface Props {
  * alle), und zeigt die Abschnitte aus {@link inventorySections} als Navigation. Was ein Konto in einem Bereich darf, steht je
  * Bereich in `access`; entschieden wird es in der API, hier wird nur danach ausgeblendet.
  */
-export default function InventoryPage({ apiClient, canManage, canView }: Props) {
+export default function InventoryPage({ apiClient, canManage, canView, link = null, onLinkDone = () => undefined }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const fetchAreas = useCallback(async () => (await apiClient.get<{ areas: Area[] }>('/api/inventory/areas')).data.areas, [apiClient]);
   const { data: areas, loadError, reload } = useResource<Area[]>(fetchAreas);
@@ -54,6 +60,7 @@ export default function InventoryPage({ apiClient, canManage, canView }: Props) 
           <p>Sie sehen derzeit keinen Inventarbereich. Die Schulverwaltung richtet Bereiche ein und legt fest, wer sie sieht.</p>
         </Card>
       )}
+      {link && <InventoryLinkView apiClient={apiClient} areas={areas} link={link} onDone={onLinkDone} />}
       <nav aria-label="Inventar-Abschnitte">
         {sections.map((s) => (
           <Button key={s.id} variant={s.id === active?.id ? 'primary' : 'secondary'} aria-current={s.id === active?.id ? 'page' : undefined} onClick={() => setActiveId(s.id)}>

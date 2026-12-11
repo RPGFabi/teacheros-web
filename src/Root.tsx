@@ -7,8 +7,21 @@ import { lockNotice } from './auth/lockNotice';
 import { useSessionEndGuard } from './auth/useSessionEndGuard';
 import InvitationPage from './invitation/InvitationPage';
 import { apiClient as defaultApiClient, authClient as defaultAuthClient } from './api/clients';
+import { readInventoryLink, type InventoryLink } from './inventory/qr';
 
-function Gate({ apiClient, authClient, notice }: { apiClient: AxiosInstance; authClient: AxiosInstance; notice?: string }) {
+function Gate({
+  apiClient,
+  authClient,
+  notice,
+  inventoryLink,
+  onInventoryLinkDone
+}: {
+  apiClient: AxiosInstance;
+  authClient: AxiosInstance;
+  notice?: string;
+  inventoryLink: InventoryLink | null;
+  onInventoryLinkDone: () => void;
+}) {
   const { isAuthReady, isAuthenticated, logout } = useAuth();
   // Hinweis, warum die laufende Sitzung beendet wurde (nur bei Sperre; bei widerrufener Sitzung keiner).
   const [sessionNotice, setSessionNotice] = useState<string | undefined>();
@@ -27,7 +40,10 @@ function Gate({ apiClient, authClient, notice }: { apiClient: AxiosInstance; aut
     <App
       apiClient={apiClient}
       authClient={authClient}
-      initialPortal="account"
+      // Ein gescannter QR-Code des Inventars (Ticket #87) landet nach der Anmeldung direkt im Inventar.
+      initialPortal={inventoryLink ? 'inventory' : 'account'}
+      inventoryLink={inventoryLink}
+      onInventoryLinkDone={onInventoryLinkDone}
       onReauthenticate={(text) => {
         // Nach der MFA-Einrichtung (Ticket #15): neu anmelden, damit das Token den zweiten Faktor traegt.
         setSessionNotice(text);
@@ -47,6 +63,8 @@ export default function Root({
   // Die Einladungsseite ist oeffentlich: /einladung?token=... (Mail) oder ?code=... (QR-Code der Einladungskarte).
   const [invitation, setInvitation] = useState(() => readInvitation(window.location));
   const [accepted, setAccepted] = useState(false);
+  // QR-Code eines Bestands oder Einzelstuecks (/inventar/bestand/<Kennung>, /inventar/stueck/<Nummer>): nur eine Kennung, kein Recht.
+  const [inventoryLink, setInventoryLink] = useState(() => readInventoryLink(window.location));
   // Der AuthProvider verlangt eine stabile Referenz fuer die Clients, die das Token erhalten.
   const clients = useMemo(() => [apiClient, authClient] as const, [apiClient, authClient]);
   if (invitation) {
@@ -66,7 +84,16 @@ export default function Root({
 
   return (
     <AuthProvider authClient={authClient} apiClients={clients} sessionHintKey="teacheros_has_session">
-      <Gate apiClient={apiClient} authClient={authClient} notice={accepted ? 'Ihr Passwort ist gesetzt. Bitte melden Sie sich jetzt an.' : undefined} />
+      <Gate
+        apiClient={apiClient}
+        authClient={authClient}
+        notice={accepted ? 'Ihr Passwort ist gesetzt. Bitte melden Sie sich jetzt an.' : undefined}
+        inventoryLink={inventoryLink}
+        onInventoryLinkDone={() => {
+          window.history.replaceState(null, '', '/');
+          setInventoryLink(null);
+        }}
+      />
     </AuthProvider>
   );
 }
