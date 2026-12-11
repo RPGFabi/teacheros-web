@@ -148,6 +148,7 @@ const FAILURE_TEXTS: FailureTexts<BooksAction> = {
     item_not_found: 'Das Exemplar gibt es nicht mehr. Die Liste wurde neu geladen.',
     item_already_discarded: 'Das Exemplar ist bereits ausgetragen.',
     item_not_discarded: 'Das Exemplar ist nicht ausgetragen.',
+    item_on_loan: 'Das Exemplar ist ausgeliehen. Bitte nehmen Sie es zuerst zurück oder melden Sie es als verloren.',
     item_linked: 'Das Exemplar wurde schon benutzt und lässt sich nicht löschen. Tragen Sie es stattdessen aus, dann bleibt es auffindbar.',
     copy_name_fixed: 'Der Name eines Exemplars ist der Titel des Buchtitels. Bitte ändern Sie ihn dort.'
   },

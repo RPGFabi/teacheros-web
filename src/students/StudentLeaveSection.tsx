@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Card, Chip, ConfirmDialog, FormField, TextInput } from '@hoelzle/react-ui';
 import { formatDay } from '../shared/format';
-import { leaveDateProblem, leaveState, nextDay, STATUS_LABEL, type Student, type StudentLeave } from './students';
+import { leaveDateProblem, leaveState, nextDay, STATUS_LABEL, type LeaveWarning, type Student, type StudentLeave } from './students';
 
 interface Props {
   student: Student;
@@ -9,6 +9,8 @@ interface Props {
   /** Recht `students.manage`: Austritt, Rücknahme und Rückkehr. */
   canManage: boolean;
   busy: boolean;
+  /** Hinweise anderer Module vor dem Austritt (nur Zahlen, etwa offene Bücher); sie blockieren den Austritt nie. */
+  warnings?: LeaveWarning[];
   /** Heutiger Tag der Schule (Gerät); nur für Tests austauschbar. */
   today: string;
   onLeave: (lastDay: string) => void;
@@ -23,7 +25,7 @@ interface Props {
  * zurücknehmen“ (bis einschließlich zum Stichtag) oder „Rückkehr“ (erster Tag zurück, frühestens heute; alte Mitgliedschaften
  * leben nicht wieder auf). Was zulässig ist, entscheidet die API.
  */
-export default function StudentLeaveSection({ student, leaves, canManage, busy, today, onLeave, onWithdraw, onReturn }: Props) {
+export default function StudentLeaveSection({ student, leaves, canManage, busy, warnings = [], today, onLeave, onWithdraw, onReturn }: Props) {
   const state = leaveState(leaves, student.status);
   const returnsOn = state.kind === 'returning' && state.leave.returns_on !== null && state.leave.returns_on > today ? state.leave.returns_on : undefined;
   const earliest = returnsOn ?? today;
@@ -70,6 +72,13 @@ export default function StudentLeaveSection({ student, leaves, canManage, busy, 
           </ul>
         </>
       )}
+      {canManage && state.kind !== 'left' && warnings.length > 0 && (
+        <ul aria-label="Hinweise zum Austritt">
+          {warnings.map((w) => (
+            <li key={w.code}>{w.message}</li>
+          ))}
+        </ul>
+      )}
       {canManage && state.kind === 'planned' && (
         <Button variant="secondary" disabled={busy} onClick={() => setConfirming('withdraw')}>Austritt zurücknehmen</Button>
       )}
@@ -91,7 +100,7 @@ export default function StudentLeaveSection({ student, leaves, canManage, busy, 
       <ConfirmDialog
         open={confirming === 'leave'}
         title={`Austritt von ${name}?`}
-        description={`Letzter Tag an der Schule: ${day === '' ? '–' : formatDay(day)}. Laufende Mitgliedschaften enden an diesem Tag, später beginnende werden gelöscht. Beim Zurücknehmen bleiben beendete Mitgliedschaften beendet.`}
+        description={`Letzter Tag an der Schule: ${day === '' ? '–' : formatDay(day)}. Laufende Mitgliedschaften enden an diesem Tag, später beginnende werden gelöscht. Beim Zurücknehmen bleiben beendete Mitgliedschaften beendet.${warnings.map((w) => ` ${w.message}`).join('')}`}
         confirmText="Austritt speichern"
         variant="danger"
         onConfirm={() => {

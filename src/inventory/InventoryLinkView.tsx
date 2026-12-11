@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Button, Card } from '@hoelzle/react-ui';
 import ItemDamages from './ItemDamages';
+import type { Copy } from './books';
 import type { Item, Stock } from './inventory';
 import type { InventoryLink } from './qr';
 import type { InventoryContext } from './sections';
 import { NOT_FOUND } from './stage2';
 import WithdrawForm from './WithdrawForm';
 
-type Target = { state: 'loading' } | { state: 'missing' } | { state: 'failed' } | { state: 'stock'; stock: Stock } | { state: 'item'; item: Item };
+type Target = { state: 'loading' } | { state: 'missing' } | { state: 'failed' } | { state: 'stock'; stock: Stock } | { state: 'item'; item: Item }
+  | { state: 'copy'; copy: Copy };
 
 /**
  * Der Einstieg über einen QR-Code (Ticket #87, Source of Truth 17.17 Nr. 5): nach der Anmeldung die Entnahme (Bestand) oder die
@@ -26,7 +28,8 @@ export default function InventoryLinkView({ apiClient, areas, link, onDone }: Pi
         if (link.kind === 'stock') {
           return { state: 'stock', stock: (await apiClient.get<{ stock: Stock }>(`/api/inventory/stocks/${encodeURIComponent(link.key)}`)).data.stock };
         }
-        const found = (await apiClient.get<{ item?: Item }>('/api/inventory/lookup', { params: { number: link.key } })).data;
+        const found = (await apiClient.get<{ item?: Item; copy?: Copy }>('/api/inventory/lookup', { params: { number: link.key } })).data;
+        if (found.copy !== undefined) return { state: 'copy', copy: found.copy };
         return found.item === undefined ? { state: 'missing' } : { state: 'item', item: found.item };
       } catch (err) {
         return (err as { response?: { status?: number } }).response?.status === 404 ? { state: 'missing' } : { state: 'failed' };
@@ -64,6 +67,18 @@ export default function InventoryLinkView({ apiClient, areas, link, onDone }: Pi
               {target.item.number} {target.item.name}
             </h2>
             <ItemDamages apiClient={apiClient} item={target.item} canRepair={accessOf(target.item.area?.id)?.manage_content === true} />
+          </>
+        )}
+        {target.state === 'copy' && (
+          <>
+            <h2>
+              {target.copy.number} {target.copy.title.title}
+            </h2>
+            <ItemDamages
+              apiClient={apiClient}
+              item={{ id: target.copy.id, number: target.copy.number, name: target.copy.title.title, status: target.copy.status }}
+              canRepair={accessOf(target.copy.area?.id)?.manage_content === true}
+            />
           </>
         )}
         <p>

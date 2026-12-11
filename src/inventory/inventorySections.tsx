@@ -2,6 +2,9 @@ import AreasSection from './AreasSection';
 import BooksSection, { booksArea } from './BooksSection';
 import DamagesSection from './DamagesSection';
 import ItemsSection from './ItemsSection';
+import LoanIssueSection from './LoanIssueSection';
+import LoanReturnSection from './LoanReturnSection';
+import OpenLoansSection from './OpenLoansSection';
 import LowStockSection from './LowStockSection';
 import LocationsSection from './LocationsSection';
 import QrSection from './QrSection';
@@ -11,6 +14,9 @@ import type { InventoryContext, InventorySection } from './sections';
 
 /** Inhalte liest, wer `inventory.view` oder `inventory.manage` hat (die Verwaltung sieht alle Bereiche, pflegt aber nur eigene). */
 const canRead = (c: InventoryContext): boolean => c.canView || c.canManage;
+
+/** Ausgeben und Zurücknehmen dürfen nur die Verantwortlichen der Bücherverwaltung (die API prüft es erneut). */
+const canIssue = (c: InventoryContext): boolean => canRead(c) && booksArea(c.areas)?.access.manage_content === true;
 
 /**
  * Die Abschnitte des Inventar-Portals in Anzeigereihenfolge (Ticket #86). Spätere Stufen hängen ihren Abschnitt an der
@@ -30,5 +36,9 @@ export const inventorySections: InventorySection[] = [
 
   // --- Stufe 3 (Ticket #88): Buchtitel, Exemplare, Etiketten. Hier einhängen.
   { id: 'books', label: 'Bücher', visible: (c) => canRead(c) && booksArea(c.areas) !== undefined, render: (c) => <BooksSection {...c} /> },
+  // --- Stufe 4 (Ticket #89): Buchausgabe und Rückgabe per Scan, offene Bücher.
+  { id: 'loan-issue', label: 'Ausgabe', visible: canIssue, render: (c) => <LoanIssueSection apiClient={c.apiClient} /> },
+  { id: 'loan-return', label: 'Rückgabe', visible: canIssue, render: (c) => <LoanReturnSection apiClient={c.apiClient} /> },
+  { id: 'open-loans', label: 'Offene Bücher', visible: (c) => canRead(c) && booksArea(c.areas) !== undefined, render: (c) => <OpenLoansSection apiClient={c.apiClient} canManage={canIssue(c)} /> },
 
 ];
