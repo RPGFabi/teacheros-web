@@ -419,3 +419,33 @@ describe('Menuepunkt Mein Unterricht (Ticket #20, Recht teaching.view)', () => {
     expect(screen.queryByRole('link', { name: 'Mein Unterricht' })).not.toBeInTheDocument();
   });
 });
+
+describe('Menuepunkt Inventar (Ticket #86, Recht inventory.view oder inventory.manage, Modul inventory)', () => {
+  const ME = (permissions: string[], modules: string[]) => ({
+    account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
+    permissions,
+    modules,
+    session: { used_mfa: false, expires_at: '2026-11-17T12:00:00+00:00' }
+  });
+
+  it('zeigt Inventar mit Recht und Modul und oeffnet das Portal', async () => {
+    const { client } = fakeClient({
+      'GET /api/me': { data: ME(['inventory.view'], ['core', 'inventory']) },
+      'GET /api/inventory/areas': { data: { areas: [] } }
+    });
+    render(<App apiClient={client} />);
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Inventar' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Inventar' })).toBeInTheDocument();
+    expect(await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' })).toBeInTheDocument();
+  });
+
+  it('blendet Inventar ohne aktives Modul aus, auch mit Recht', async () => {
+    const { client } = fakeClient({ 'GET /api/me': { data: ME(['inventory.view', 'inventory.manage'], ['core']) } });
+    render(<App apiClient={client} />);
+
+    await screen.findByRole('link', { name: 'Mein Konto' });
+    expect(screen.queryByRole('link', { name: 'Inventar' })).not.toBeInTheDocument();
+  });
+});
