@@ -39,6 +39,6 @@ export const inventorySections: InventorySection[] = [
   // --- Stufe 4 (Ticket #89): Buchausgabe und Rückgabe per Scan, offene Bücher.
   { id: 'loan-issue', label: 'Ausgabe', visible: canIssue, render: (c) => <LoanIssueSection apiClient={c.apiClient} /> },
   { id: 'loan-return', label: 'Rückgabe', visible: canIssue, render: (c) => <LoanReturnSection apiClient={c.apiClient} /> },
-  { id: 'open-loans', label: 'Offene Bücher', visible: (c) => canRead(c) && booksArea(c.areas) !== undefined, render: (c) => <OpenLoansSection apiClient={c.apiClient} canManage={canIssue(c)} /> },
+  { id: 'open-loans', label: 'Offene Bücher', standalone: true, visible: (c) => canRead(c) && c.hasOpenBooks, render: (c) => <OpenLoansSection apiClient={c.apiClient} canManage={canIssue(c)} /> },
 
 ];

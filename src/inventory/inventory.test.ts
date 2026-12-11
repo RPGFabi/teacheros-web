@@ -56,6 +56,7 @@ describe('Fehlertexte', () => {
     ['books_area_exists', 409, /höchstens eine/],
     ['area_not_found', 404, /nicht sehen/],
     ['item_linked', 409, /stattdessen aus/],
+    ['item_on_loan', 409, /zuerst zurück/],
     ['stock_linked', 409, /bebucht/],
     ['storage_location_linked', 409, /nichts mehr dort/],
     ['forbidden', 403, /Verantwortliche/]

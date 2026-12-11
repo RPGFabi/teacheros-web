@@ -442,6 +442,19 @@ describe('Inventar: Bestaende', () => {
     const second = screen.getByRole('rowheader', { name: 'Zugang' }).closest('tr')!;
     expect(second).toHaveTextContent('+10,000 g');
   });
+
+  it('zeigt das Journal auch ohne Konto, wenn die API es nicht nennt (nur Verantwortliche sehen es)', async () => {
+    await open([stock('s1', 'Kreide', chem)], {
+      'GET /api/inventory/stocks/s1/entries': {
+        data: paged('entries', [{ id: 1, kind: 'receipt', quantity: '10.000', resulting_quantity: '10.000', day: '2026-12-01', reason: null, account: null, recorded_at: '2026-12-01T09:00:00+00:00' }])
+      }
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Buchungen: Kreide' }));
+    const row = (await screen.findByRole('rowheader', { name: 'Zugang' })).closest('tr')!;
+    expect(row).toHaveTextContent('+10,000 g');
+    expect(within(row).getByText('–', { selector: '[data-label="Konto"]' })).toBeInTheDocument();
+  });
 });
 
 describe('Inventar: Lagerorte', () => {

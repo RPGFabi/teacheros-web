@@ -2,9 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, FormField, Select } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import CameraScanner from './CameraScanner';
+import { NextDamageField, useNextDamage } from './NextDamage';
 import ScanInput from './ScanInput';
 import { booksCount, describeLoanFailure, studentName, type ClassLoans, type ClassOverview, type ClassStudent, type Loan } from './loans';
 import { createScanQueue } from './scanQueue';
+
+/** Ein Scan mit dem Schadenstext, der beim Scan galt. */
+interface Scan {
+  code: string;
+  damage: string;
+}
 
 /** Ergebnis eines Scans, in der Reihenfolge der Scans. */
 interface Result {
@@ -18,7 +25,9 @@ interface Result {
  * Abschnitt „Ausgabe“ (Ticket #89, Source of Truth 17.17 Nr. 9): Klasse wählen, Schüler/in aus der Klassenliste wählen, dann die
  * Exemplare nacheinander scannen (Handscanner als Tastatur mit Enter, Handykamera daneben), danach „Nächste Schüler/in“. Jeder Scan
  * wird einzeln an die API geschickt, strikt der Reihe nach ({@link createScanQueue}); ein noch ausgeliehenes Buch wird gemeldet
- * (mit Schüler/in und Klasse) und nichts ändert sich. Nur für die Verantwortlichen der Bücherverwaltung.
+ * (mit Schüler/in und Klasse) und nichts ändert sich. Ein Schaden, den das Buch schon hatte, kann als Text zum nächsten gescannten Buch
+ * mitgegeben werden (wie bei der Rückgabe, beim Scan gebunden); er gehört zum Buch und nicht zur Schüler/in. Nur für die Verantwortlichen
+ * der Bücherverwaltung.
  */
 export default function LoanIssueSection({ apiClient }: { apiClient: AxiosInstance }) {
   const [classes, setClasses] = useState<ClassOverview | null>(null);
@@ -109,6 +118,8 @@ export default function LoanIssueSection({ apiClient }: { apiClient: AxiosInstan
 
 function IssueTo({ apiClient, student, className, onNext }: { apiClient: AxiosInstance; student: ClassStudent; className: string; onNext: () => void }) {
   const name = studentName(student);
+  const damage = useNextDamage();
+  const { restore } = damage;
   const [results, setResults] = useState<Result[]>([]);
   const [working, setWorking] = useState(0);
   const counter = useRef(0);
@@ -116,23 +127,27 @@ function IssueTo({ apiClient, student, className, onNext }: { apiClient: AxiosIn
 
   const queue = useMemo(
     () =>
-      createScanQueue(async (code) => {
+      createScanQueue<Scan>(async ({ code, damage: text }) => {
         const key = ++counter.current;
         setResults((rows) => [...rows, { key, code, state: 'pending', text: 'wird ausgegeben …' }]);
         setWorking((n) => n + 1);
         const set = (state: Result['state'], text: string) => setResults((rows) => rows.map((r) => (r.key === key ? { ...r, state, text } : r)));
         try {
-          const loan = (await apiClient.post<{ loan: Loan }>('/api/inventory/books/loans', { student_id: studentId, number: code })).data.loan;
-          set('issued', `${loan.copy.title.title} (${loan.copy.number}) ausgegeben.`);
+          const body: Record<string, unknown> = { student_id: studentId, number: code };
+          if (text !== '') body.damage = text;
+          const loan = (await apiClient.post<{ loan: Loan }>('/api/inventory/books/loans', body)).data.loan;
+          set('issued', `${loan.copy.title.title} (${loan.copy.number}) ausgegeben.${text !== '' ? ' Schaden gemeldet.' : ''}`);
         } catch (err) {
           set('failed', describeLoanFailure(err, 'issue'));
+          // Scheitert die Ausgabe, bleibt der Schadenstext erhalten, solange nichts Neues im Feld steht.
+          restore(text);
         } finally {
           setWorking((n) => n - 1);
         }
       }),
-    [apiClient, studentId]
+    [apiClient, studentId, restore]
   );
-  const scan = (code: string) => void queue.push(code);
+  const scan = (code: string) => void queue.push({ code, damage: damage.take() });
   const issued = results.filter((r) => r.state === 'issued').length;
 
   return (
@@ -143,8 +158,14 @@ function IssueTo({ apiClient, student, className, onNext }: { apiClient: AxiosIn
           {className !== '' && <small> ({className})</small>}
         </h2>
         <p>Scannen Sie ein Buch nach dem anderen, oder tippen Sie die Nummer ein und drücken Sie Enter.</p>
-        <ScanInput label="Nummer des Buchs" submitLabel="Ausgeben" placeholder="Buch scannen" onScan={scan}>
-          <CameraScanner onScan={scan} />
+        <NextDamageField
+          damage={damage}
+          id="loan-issue-damage"
+          label="Schaden, den das nächste Buch schon hat (optional)"
+          hint="Der Text gilt nur für das nächste gescannte Buch und wird danach geleert. Er wird nicht der Schüler/in zugerechnet."
+        />
+        <ScanInput label="Nummer des Buchs" submitLabel="Ausgeben" placeholder="Buch scannen" disabled={damage.tooLong} onScan={scan}>
+          <CameraScanner onScan={scan} disabled={damage.tooLong} />
         </ScanInput>
         <ul aria-label="Ausgegebene Bücher">
           {results.map((r) => (

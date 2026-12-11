@@ -43,6 +43,27 @@ describe('Schäden (Ticket #87)', () => {
     expect(within(screen.getByRole('table', { name: 'Schäden' })).getByText('Repariert')).toBeInTheDocument();
   });
 
+  it('zeigt bei einem Schaden aus einer Ausleihe die Schüler/in, sonst nichts', async () => {
+    const physik = mine('a1', 'Physik');
+    const beamer = item('i1', '10000007', 'Beamer', physik);
+    const { client } = fakeClient({
+      'GET /api/inventory/areas': { data: { areas: [physik] } },
+      'GET /api/inventory/items': { data: paged('items', []) },
+      'GET /api/inventory/damages': {
+        data: paged('damages', [
+          damage('d1', beamer, 'Linse zerkratzt', { loan_id: 'l1', student: { id: 's1', first_name: 'Anna', last_name: 'Müller' } }),
+          damage('d2', beamer, 'Kabel lose')
+        ])
+      }
+    });
+    render(<InventoryPage apiClient={client} canManage={false} canView />);
+    await openSection('Schäden');
+
+    const rows = within(await screen.findByRole('table', { name: 'Schäden' })).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('Ausleihe an Anna Müller');
+    expect(rows[2]).not.toHaveTextContent('Ausleihe an');
+  });
+
   it('filtert nach Status und uebergibt Suche und Bereich an die API', async () => {
     const physik = mine('a1', 'Physik');
     const { client, calls } = fakeClient({

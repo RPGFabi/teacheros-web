@@ -24,6 +24,12 @@ export interface AreaAccess {
   manage_content: boolean;
 }
 
+/** Die Antwort von `GET /api/inventory/areas`: die sichtbaren Bereiche und, ob das Konto den Abschnitt „Offene Bücher“ erreicht (auch ohne Sicht auf die Bücherverwaltung, Klassenleitung). */
+export interface AreasResponse {
+  areas: Area[];
+  has_open_books: boolean;
+}
+
 /** Inventarbereich laut `GET /api/inventory/areas` (Ticket #86). `selected_accounts` kommt nur mit `inventory.manage`. */
 export interface Area {
   id: string;
@@ -94,7 +100,8 @@ export interface StockEntry {
   resulting_quantity: string;
   day: string;
   reason: string | null;
-  account: AccountRef;
+  /** Wer gebucht hat; die API nennt das Konto nur den Verantwortlichen des Bereichs und `inventory.manage`, sonst ist es `null`. */
+  account: AccountRef | null;
   recorded_at: string;
 }
 
@@ -188,6 +195,7 @@ const FAILURE_TEXTS: FailureTexts<InventoryAction> = {
     storage_location_name_taken: 'Es gibt in diesem Bereich bereits einen Lagerort mit diesem Namen.',
     storage_location_linked: 'Am Lagerort liegen Einzelstücke oder Bestände. Er lässt sich erst löschen, wenn nichts mehr dort liegt.',
     item_not_found: 'Das Einzelstück gibt es nicht oder Sie dürfen es nicht sehen. Die Liste wurde neu geladen.',
+    item_on_loan: 'Das Exemplar ist ausgeliehen. Bitte nehmen Sie es zuerst zurück oder melden Sie es als verloren.',
     item_discarded: 'Das Einzelstück ist ausgetragen und lässt sich nicht ändern. Holen Sie es zuerst zurück.',
     item_already_discarded: 'Das Einzelstück ist bereits ausgetragen.',
     item_not_discarded: 'Das Einzelstück ist nicht ausgetragen.',

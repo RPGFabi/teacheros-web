@@ -36,3 +36,16 @@ describe('createScanQueue (Scans strikt der Reihe nach)', () => {
     expect(seen).toEqual(['X', 'Y']);
   });
 });
+
+describe('createScanQueue mit Scan-Objekten', () => {
+  it('reicht jedem Scan genau das Objekt, mit dem er eingereiht wurde', async () => {
+    const seen: Array<{ code: string; damage: string }> = [];
+    const queue = createScanQueue<{ code: string; damage: string }>(async (scan) => {
+      seen.push(scan);
+    });
+
+    await Promise.all([queue.push({ code: 'A', damage: 'Riss' }), queue.push({ code: 'B', damage: '' })]);
+
+    expect(seen).toEqual([{ code: 'A', damage: 'Riss' }, { code: 'B', damage: '' }]);
+  });
+});

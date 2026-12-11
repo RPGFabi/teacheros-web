@@ -125,6 +125,49 @@ describe('Ausgabe: Klasse, Schüler/in, mehrere Bücher, nächste Schüler/in', 
   });
 });
 
+describe('Ausgabe: ein Schaden, den das Buch schon hat', () => {
+  const baseRoutes = (): Routes => ({
+    'GET /api/inventory/books/classes': { data: { classes: [{ ...CLASS, open_loans: 0 }], without_class: 0 } },
+    'GET /api/inventory/books/classes/c1/students': { data: roster() }
+  });
+  const start = async (client: ReturnType<typeof fakeClient>['client']) => {
+    render(<LoanIssueSection apiClient={client} />);
+    await userEvent.selectOptions(await screen.findByLabelText('Klasse'), 'c1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ausgabe an Anna Müller' }));
+  };
+
+  it('hängt den Schadenstext nur an das nächste Buch und leert das Feld danach', async () => {
+    const { client, calls } = fakeClient({
+      ...baseRoutes(),
+      'POST /api/inventory/books/loans': (call) => ({ status: 201, data: { loan: loan('l1', (call.data as { number: string }).number, 'Mathe 7') } })
+    });
+    await start(client);
+
+    await userEvent.type(screen.getByLabelText('Schaden, den das nächste Buch schon hat (optional)'), 'Einband gerissen');
+    await userEvent.type(screen.getByLabelText('Nummer des Buchs'), 'MB-0001{Enter}');
+    await userEvent.type(screen.getByLabelText('Nummer des Buchs'), 'MB-0002{Enter}');
+
+    await waitFor(() => expect(posts(calls, '/api/inventory/books/loans')).toHaveLength(2));
+    expect(posts(calls, '/api/inventory/books/loans').map((c) => c.data)).toEqual([
+      { student_id: 's1', number: 'MB-0001', damage: 'Einband gerissen' },
+      { student_id: 's1', number: 'MB-0002' }
+    ]);
+    expect(screen.getByLabelText('Schaden, den das nächste Buch schon hat (optional)')).toHaveValue('');
+    expect(screen.getByRole('list', { name: 'Ausgegebene Bücher' })).toHaveTextContent('Mathe 7 (MB-0001) ausgegeben. Schaden gemeldet.');
+  });
+
+  it('bewahrt den Schadenstext, wenn die Ausgabe scheitert', async () => {
+    const { client } = fakeClient({ ...baseRoutes(), 'POST /api/inventory/books/loans': failure(409, 'copy_discarded', 'x') });
+    await start(client);
+
+    await userEvent.type(screen.getByLabelText('Schaden, den das nächste Buch schon hat (optional)'), 'Fleck');
+    await userEvent.type(screen.getByLabelText('Nummer des Buchs'), 'MB-0009{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('MB-0009: Das Exemplar ist ausgetragen');
+    expect(screen.getByLabelText('Schaden, den das nächste Buch schon hat (optional)')).toHaveValue('Fleck');
+  });
+});
+
 describe('Rückgabe: nur das Exemplar scannen', () => {
   it('nimmt das Buch ohne Wahl der Schüler/in zurück und nennt, von wem es kam', async () => {
     const { client, calls } = fakeClient({
@@ -162,6 +205,55 @@ describe('Rückgabe: nur das Exemplar scannen', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('MB-0009: Das Exemplar ist nicht ausgeliehen.');
     expect(screen.getByLabelText('Schaden zum nächsten Buch (optional)')).toHaveValue('Fleck');
+  });
+});
+
+describe('Rückgabe: der Schadenstext gehört zum Scan', () => {
+  /** Hält die erste Anfrage an, bis `release` gerufen wird; so bleibt ein Scan in der Warteschlange stehen. */
+  const gated = (routes: Routes) => {
+    const { client, calls } = fakeClient(routes);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let first = true;
+    client.interceptors.request.use(async (config) => {
+      if (config.method === 'post' && first) {
+        first = false;
+        await gate;
+      }
+      return config;
+    });
+    return { client, calls, release: () => release() };
+  };
+
+  it('bindet den Text beim Scan, auch wenn die Warteschlange den Scan erst später abarbeitet', async () => {
+    const { client, calls, release } = gated({ 'POST /api/inventory/books/loans/return': { data: { loan: loan('l1', 'MB-0001', 'Mathe 7', { status: 'returned' }) } } });
+    render(<LoanReturnSection apiClient={client} />);
+    const damageField = screen.getByLabelText('Schaden zum nächsten Buch (optional)');
+
+    await userEvent.type(screen.getByLabelText('Nummer des Buchs'), 'MB-0001{Enter}');
+    await userEvent.type(damageField, 'Einband gerissen');
+    await userEvent.type(screen.getByLabelText('Nummer des Buchs'), 'MB-0002{Enter}');
+    expect(damageField).toHaveValue('');
+    await userEvent.type(damageField, 'Fleck');
+    release();
+
+    await waitFor(() => expect(posts(calls, '/api/inventory/books/loans/return')).toHaveLength(2));
+    expect(posts(calls, '/api/inventory/books/loans/return').map((c) => c.data)).toEqual([{ number: 'MB-0001' }, { number: 'MB-0002', damage: 'Einband gerissen' }]);
+    expect(damageField).toHaveValue('Fleck');
+  });
+
+  it('überschreibt nach einem Fehler keinen Text, der inzwischen für das nächste Buch getippt wurde', async () => {
+    const { client, release } = gated({ 'POST /api/inventory/books/loans/return': failure(409, 'copy_not_lent', 'x') });
+    render(<LoanReturnSection apiClient={client} />);
+    const damageField = screen.getByLabelText('Schaden zum nächsten Buch (optional)');
+
+    await userEvent.type(damageField, 'Alt');
+    await userEvent.type(screen.getByLabelText('Nummer des Buchs'), 'MB-0001{Enter}');
+    await userEvent.type(damageField, 'Neu');
+    release();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('MB-0001: Das Exemplar ist nicht ausgeliehen.');
+    expect(damageField).toHaveValue('Neu');
   });
 });
 
@@ -230,33 +322,49 @@ describe('Offene Bücher je Klasse, je Schüler/in', () => {
 });
 
 describe('Abschnitte im Portal', () => {
-  const page = (books: ReturnType<typeof area>, extra: Routes = {}) => {
-    const { client } = fakeClient({ 'GET /api/inventory/areas': { data: { areas: [books] } }, 'GET /api/inventory/items': { data: { items: [], page: 1, per_page: 25, total: 0 } }, ...extra });
+  const page = (areas: Array<ReturnType<typeof area>>, hasOpenBooks: boolean, extra: Routes = {}) => {
+    const { client } = fakeClient({ 'GET /api/inventory/areas': { data: { areas, has_open_books: hasOpenBooks } }, 'GET /api/inventory/items': { data: { items: [], page: 1, per_page: 25, total: 0 } }, ...extra });
     render(<InventoryPage apiClient={client} canManage={false} canView />);
   };
 
   it('zeigt Ausgabe, Rückgabe und Offene Bücher den Verantwortlichen der Bücherverwaltung', async () => {
-    page(mine('b1', 'Bücherverwaltung', { kind: 'books' }));
+    page([mine('b1', 'Bücherverwaltung', { kind: 'books' })], true);
 
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
     for (const name of ['Ausgabe', 'Rückgabe', 'Offene Bücher']) expect(within(nav).getByRole('button', { name })).toBeInTheDocument();
   });
 
   it('zeigt der Klassenleitung (ohne Verantwortung) nur Offene Bücher', async () => {
-    page(viewOnly('b1', 'Bücherverwaltung'));
+    page([viewOnly('b1', 'Bücherverwaltung')], false);
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
     expect(within(nav).queryByRole('button', { name: 'Ausgabe' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('button', { name: 'Rückgabe' })).not.toBeInTheDocument();
-    // viewOnly hat die Art „general“, also gibt es auch die Bücher-Abschnitte nicht.
+    // Ohne Verantwortung für die Bücherverwaltung und ohne Klasse meldet die API keine offenen Bücher.
     expect(within(nav).queryByRole('button', { name: 'Offene Bücher' })).not.toBeInTheDocument();
   });
 
   it('zeigt eine Klassenleitung mit sichtbarer Bücherverwaltung ohne Verantwortung nur Offene Bücher', async () => {
-    page(area('b1', 'Bücherverwaltung', { kind: 'books', access: { view: true, withdraw: false, manage_content: false } }) );
+    page([area('b1', 'Bücherverwaltung', { kind: 'books', access: { view: true, withdraw: false, manage_content: false } })], true);
 
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
     expect(within(nav).getByRole('button', { name: 'Offene Bücher' })).toBeInTheDocument();
     expect(within(nav).queryByRole('button', { name: 'Ausgabe' })).not.toBeInTheDocument();
+  });
+
+  it('zeigt der Klassenleitung ohne Sicht auf irgendeinen Bereich trotzdem die Offenen Bücher, und sonst nichts', async () => {
+    page([], true, { 'GET /api/inventory/books/classes': { data: { classes: [{ ...CLASS, open_loans: 1 }], without_class: null } } });
+
+    const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Offene Bücher']);
+    expect(await screen.findByRole('table', { name: 'Klassen mit offenen Büchern' })).toBeInTheDocument();
+    expect(screen.queryByText(/Sie sehen derzeit keinen Inventarbereich/)).not.toBeInTheDocument();
+  });
+
+  it('gibt einem Konto ohne Bereich, ohne Verantwortung und ohne Klasse keinen Abschnitt, nur den Hinweis', async () => {
+    page([], false);
+
+    expect(await screen.findByText(/Sie sehen derzeit keinen Inventarbereich/)).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Inventar-Abschnitte' })).queryAllByRole('button')).toHaveLength(0);
   });
 });
 

@@ -397,7 +397,7 @@ function StockJournal({ apiClient, stock, onClose }: { apiClient: AxiosInstance;
                   <td data-label="Stand danach">{formatQuantity(entry.resulting_quantity)} {stock.unit}</td>
                   <td data-label="Tag">{formatDay(entry.day)}</td>
                   <td data-label="Grund">{entry.reason ?? '–'}</td>
-                  <td data-label="Konto">{entry.account.login_name}</td>
+                  <td data-label="Konto">{entry.account?.login_name ?? '–'}</td>
                   <td data-label="Zeitpunkt">{formatDate(entry.recorded_at)}</td>
                 </tr>
               ))}

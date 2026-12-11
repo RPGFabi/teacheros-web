@@ -1,5 +1,6 @@
 import { Button, Chip } from '@hoelzle/react-ui';
 import { formatDay } from '../shared/format';
+import { studentName } from './loans';
 import type { Damage } from './stage2';
 
 /**
@@ -51,6 +52,7 @@ export default function DamageTable({
             {showItem ? <td data-label="Beschreibung">{d.description}</td> : <th scope="row">{d.description}</th>}
             <td data-label="Gemeldet">
               {formatDay(d.reported_on)}, {d.reported_by.login_name}
+              {d.student && <small><br />Ausleihe an {studentName(d.student)}</small>}
             </td>
             <td data-label="Status">
               {d.status === 'repaired' ? (

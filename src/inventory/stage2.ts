@@ -1,5 +1,6 @@
 import { describeFailure, errorCode, type FailureTexts } from '../api/errors';
 import { describeInventoryFailure, type AccountRef, type AreaRef } from './inventory';
+import type { LoanStudent } from './loans';
 
 /**
  * Entnahme, Mindestbestand und Schäden (Ticket #87). Eigene Datei, damit die Typen und Fehlertexte der Grundlage (#86) und der
@@ -19,6 +20,8 @@ export interface Damage {
   subject: { id: string; kind: string; number: string | null; name: string | null };
   /** Die Ausleihe, in der der Schaden entstand (Ticket #89); bei Einzelstücken immer leer. */
   loan_id: string | null;
+  /** Die Schüler/in der Ausleihe; die API nennt sie (wie `loan_id`) nur den Verantwortlichen der Bücherverwaltung, sonst fehlt sie. */
+  student?: LoanStudent | null;
 }
 
 export type Stage2Action = 'withdraw' | 'damage_report' | 'damage_repair' | 'lookup';
