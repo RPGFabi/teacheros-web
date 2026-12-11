@@ -1,40 +1,19 @@
 import { errorCode } from '../api/errors';
+import { ACCOUNT_ACTION_SPECS, type AccountActionName, type FailureText } from './accountActions';
 
 /**
- * Welche Aktion der Kontodetailansicht scheiterte; davon haengen nur wenige Texte ab (Review #12: eine Tabelle statt je
- * Aktion eine eigene).
+ * Welche Aktion der Kontodetailansicht scheiterte: eine Aktion am Konto oder `assign` (Rollen und Einzelrechte); davon haengen
+ * nur wenige Texte ab (Review #12: eine Tabelle statt je Aktion eine eigene).
  */
-export type Flow = 'assign' | 'deactivate' | 'reactivate' | 'resync';
+export type Flow = 'assign' | AccountActionName;
 
-interface FlowText {
-  /** Wenn die Aktion mit einem Code scheitert, den die Tabelle nicht kennt. */
-  fallback: string;
-  /** `permission_not_held` (P2) heisst je Aktion etwas anderes. */
-  permissionNotHeld: string;
-  /** Was nach einem Fehler des Anmeldedienstes unveraendert bleibt (Satzanfang ohne Punkt), falls die Aktion ihn aufruft. */
-  unchanged?: string;
-}
-
-const FLOWS: Record<Flow, FlowText> = {
-  assign: {
-    fallback: 'Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle dafür nötigen Rechte und dürfen deshalb nichts vergeben, entziehen oder zurücksetzen.'
-  },
-  deactivate: {
-    fallback: 'Das Konto konnte nicht deaktiviert werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen es deshalb nicht deaktivieren.'
-  },
-  reactivate: {
-    fallback: 'Das Konto konnte nicht reaktiviert werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle Rechte dieses Kontos und dürfen es deshalb nicht reaktivieren.',
-    unchanged: 'Das Konto bleibt deaktiviert'
-  },
-  resync: {
-    fallback: 'Der Abgleich konnte nicht wiederholt werden. Bitte versuchen Sie es erneut.',
-    permissionNotHeld: 'Sie besitzen nicht alle dafür nötigen Rechte.',
-    unchanged: 'Der Abgleich bleibt offen'
-  }
+/** Die Fehlertexte der Aktionen am Konto stehen bei der Aktion ({@link ACCOUNT_ACTION_SPECS}); hier nur die der Rollen und Einzelrechte. */
+const ASSIGN_FAILURE: FailureText = {
+  fallback: 'Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
+  permissionNotHeld: 'Sie besitzen nicht alle dafür nötigen Rechte und dürfen deshalb nichts vergeben, entziehen oder zurücksetzen.'
 };
+
+const failureText = (flow: Flow): FailureText => (flow === 'assign' ? ASSIGN_FAILURE : ACCOUNT_ACTION_SPECS[flow].failure);
 
 const AUTH_SERVICE_UNKNOWN_ACCOUNT = 'Der Anmeldedienst kennt dieses Konto nicht.';
 
@@ -49,7 +28,8 @@ const ERROR_TEXT: Record<string, string> = {
   account_not_found: 'Dieses Konto gibt es nicht mehr.',
   forbidden: 'Dafür fehlt Ihnen das erforderliche Recht.',
   self_deactivation: 'Sie können sich nicht selbst deaktivieren.',
-  account_not_active: 'Nur aktive Konten lassen sich deaktivieren.',
+  self_revocation: 'Die eigenen Sitzungen beenden Sie unter „Mein Konto“.',
+  self_totp_reset: 'Sie können Ihr eigenes TOTP nicht über die Verwaltung zurücksetzen.',
   self_reactivation: 'Sie können sich nicht selbst reaktivieren.',
   account_not_inactive: 'Nur deaktivierte Konten lassen sich reaktivieren.',
   self_deleted: 'Die Person hat ihr Konto selbst gelöscht. Das lässt sich nicht rückgängig machen; das Konto bleibt deaktiviert.',
@@ -60,10 +40,12 @@ const ERROR_TEXT: Record<string, string> = {
 /** Verstaendlicher Text zu einem fehlgeschlagenen Aufruf der API; unbekannte oder fehlende Codes ergeben den allgemeinen Text der Aktion. */
 export function describeFailure(err: unknown, flow: Flow): string {
   const code = errorCode(err);
-  const text = FLOWS[flow];
+  const text = failureText(flow);
   switch (code) {
     case 'permission_not_held':
       return text.permissionNotHeld;
+    case 'account_not_active':
+      return text.notActive ?? text.fallback;
     case 'auth_unavailable':
       return text.unchanged
         ? `Der Anmeldedienst ist gerade nicht erreichbar. ${text.unchanged}; bitte versuchen Sie es später noch einmal.`
@@ -75,7 +57,21 @@ export function describeFailure(err: unknown, flow: Flow): string {
   }
 }
 
-/** Was die fachliche Ablehnung des Anmeldedienstes beim Abgleich bedeutet (`account.login_sync_error`); andere Codes erscheinen allgemein. */
+/**
+ * Was ein offener Aufruf bedeutet (Tickets #47 bis #49), je `operation`. Ein neuer Aufruf traegt hier seinen Satz ein;
+ * bis dahin nennt die Ansicht ihn allgemein mit dem Namen.
+ */
+const OPEN_CALL_TEXT: Record<string, string> = {
+  disable_login: 'Das Konto ist hier deaktiviert und kann sich nicht mehr anmelden. Dem Anmeldedienst ist die Deaktivierung aber noch nicht gemeldet.',
+  revoke_sessions: 'Alle Sitzungen des Kontos sind hier beendet. Dem Anmeldedienst ist das aber noch nicht gemeldet; bis dahin lehnt die Anwendung jede Anfrage des Kontos ab.',
+  reset_totp: 'Das TOTP des Kontos ist hier zurückgesetzt und alle Sitzungen sind beendet. Dem Anmeldedienst ist das aber noch nicht gemeldet; bis dahin lehnt die Anwendung jede Anfrage des Kontos ab.'
+};
+
+export function openCallText(operation: string): string {
+  return OPEN_CALL_TEXT[operation] ?? `Ein Aufruf an den Anmeldedienst (${operation}) ist noch offen.`;
+}
+
+/** Was die fachliche Ablehnung des Anmeldedienstes bei einem offenen Aufruf bedeutet (`open_calls[].rejection_code`); andere Codes erscheinen allgemein. */
 export function syncRejectionText(code: string): string {
   return code === 'user_not_found' ? AUTH_SERVICE_UNKNOWN_ACCOUNT : `Der Anmeldedienst hat den Abgleich abgelehnt (${code}).`;
 }

@@ -104,7 +104,7 @@ describe('Seite Konten in der App-Schale', () => {
     expect(screen.queryByRole('button', { name: /Rollen und Rechte/ })).not.toBeInTheDocument();
   });
 
-  it.each(['roles.manage', 'roles.assign', 'permissions.assign', 'accounts.deactivate'])('bietet mit %s die Detailansicht eines Kontos an', async (permission) => {
+  it.each(['roles.manage', 'roles.assign', 'permissions.assign', 'accounts.deactivate', 'accounts.revoke_sessions', 'accounts.reset_mfa'])('bietet mit %s die Detailansicht eines Kontos an', async (permission) => {
     await openAccounts(['accounts.view', permission]);
 
     expect(screen.getByRole('button', { name: 'Rollen und Rechte: neu@schule.test' })).toBeInTheDocument();
@@ -238,5 +238,184 @@ describe('Menuepunkt Klassen (Ticket #55, Rechte aus GET /api/me)', () => {
 
     await screen.findByRole('link', { name: 'Mein Konto' });
     expect(screen.queryByRole('link', { name: 'Klassen' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Menuepunkt Faecher (Ticket #62, Rechte aus GET /api/me)', () => {
+  const ME = (permissions: string[]) => ({
+    account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
+    permissions,
+    modules: ['core'],
+    session: { used_mfa: false, expires_at: '2026-11-17T12:00:00+00:00' }
+  });
+  const open = async (permissions: string[]) => {
+    const { client, calls } = fakeClient({
+      'GET /api/me': { data: ME(permissions) },
+      'GET /api/subjects': { data: { subjects: [] } }
+    });
+    render(<App apiClient={client} />);
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Fächer' }));
+    return calls;
+  };
+
+  it('zeigt Faecher mit nur subjects.view und oeffnet die Seite ohne Anlegen-Formular', async () => {
+    const calls = await open(['subjects.view']);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Fächer' })).toBeInTheDocument();
+    expect(await screen.findByText('Es gibt noch kein Fach.')).toBeInTheDocument();
+    expect(calls.some((c) => c.url === '/api/subjects')).toBe(true);
+    expect(screen.queryByRole('form', { name: 'Fach anlegen' })).not.toBeInTheDocument();
+  });
+
+  it('zeigt das Anlegen-Formular mit subjects.manage', async () => {
+    await open(['subjects.view', 'subjects.manage']);
+
+    expect(await screen.findByRole('form', { name: 'Fach anlegen' })).toBeInTheDocument();
+  });
+
+  it.each([[[]], [['subjects.manage']], [['classes.view', 'school_years.view']]])('blendet Faecher ohne subjects.view aus (Rechte: %j)', async (permissions) => {
+    const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
+    render(<App apiClient={client} />);
+
+    await screen.findByRole('link', { name: 'Mein Konto' });
+    expect(screen.queryByRole('link', { name: 'Fächer' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Menuepunkt Schuleinstellungen (Ticket #66, Rechte aus GET /api/me)', () => {
+  const ME = (permissions: string[]) => ({
+    account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
+    permissions,
+    modules: ['core'],
+    session: { used_mfa: false, expires_at: '2026-11-17T12:00:00+00:00' }
+  });
+
+  it('zeigt Schuleinstellungen mit school_settings.manage und oeffnet die Seite', async () => {
+    const { client, calls } = fakeClient({
+      'GET /api/me': { data: ME(['school_settings.manage']) },
+      'GET /api/school-settings': { data: { school_settings: [] } }
+    });
+    render(<App apiClient={client} />);
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Schuleinstellungen' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Schuleinstellungen' })).toBeInTheDocument();
+    expect(calls.some((c) => c.url === '/api/school-settings')).toBe(true);
+  });
+
+  it.each([[[]], [['school_years.manage', 'classes.manage']], [['accounts.view', 'roles.manage']]])('blendet Schuleinstellungen ohne school_settings.manage aus (Rechte: %j)', async (permissions) => {
+    const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
+    render(<App apiClient={client} />);
+
+    await screen.findByRole('link', { name: 'Mein Konto' });
+    expect(screen.queryByRole('link', { name: 'Schuleinstellungen' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Menuepunkt Fachgruppen (Ticket #64, Rechte aus GET /api/me)', () => {
+  const ME = (permissions: string[]) => ({
+    account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
+    permissions,
+    modules: ['core'],
+    session: { used_mfa: false, expires_at: '2026-11-17T12:00:00+00:00' }
+  });
+  const open = async (permissions: string[]) => {
+    const { client, calls } = fakeClient({
+      'GET /api/me': { data: ME(permissions) },
+      'GET /api/teaching-groups/school-years': { data: { school_years: [] } }
+    });
+    render(<App apiClient={client} />);
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Fachgruppen' }));
+    return calls;
+  };
+
+  it('zeigt Fachgruppen mit nur teaching_groups.view und oeffnet die Seite', async () => {
+    const calls = await open(['teaching_groups.view']);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Fachgruppen' })).toBeInTheDocument();
+    expect(await screen.findByText(/Es gibt noch kein Schuljahr/)).toBeInTheDocument();
+    expect(calls.some((c) => c.url === '/api/teaching-groups/school-years')).toBe(true);
+  });
+
+  it.each([[[]], [['teaching_groups.manage']], [['classes.view', 'subjects.view', 'school_years.view']]])('blendet Fachgruppen ohne teaching_groups.view aus (Rechte: %j)', async (permissions) => {
+    const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
+    render(<App apiClient={client} />);
+
+    await screen.findByRole('link', { name: 'Mein Konto' });
+    expect(screen.queryByRole('link', { name: 'Fachgruppen' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Menuepunkt Schueler/innen (Ticket #72, Rechte aus GET /api/me)', () => {
+  const ME = (permissions: string[]) => ({
+    account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
+    permissions,
+    modules: ['core'],
+    session: { used_mfa: false, expires_at: '2026-11-17T12:00:00+00:00' }
+  });
+  const open = async (permissions: string[]) => {
+    const { client, calls } = fakeClient({
+      'GET /api/me': { data: ME(permissions) },
+      'GET /api/students': { data: { students: [], page: 1, per_page: 25, total: 0 } }
+    });
+    render(<App apiClient={client} />);
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Schüler/innen' }));
+    return calls;
+  };
+
+  it('zeigt Schueler/innen mit nur students.view und oeffnet die Seite ohne Anlegen-Formular', async () => {
+    const calls = await open(['students.view']);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Schüler/innen' })).toBeInTheDocument();
+    expect(await screen.findByText('Es gibt keine aktiven Schüler/innen.')).toBeInTheDocument();
+    expect(calls.some((c) => c.url === '/api/students')).toBe(true);
+    expect(screen.queryByRole('form', { name: 'Schüler/in anlegen' })).not.toBeInTheDocument();
+  });
+
+  it('zeigt das Anlegen-Formular mit students.manage', async () => {
+    await open(['students.view', 'students.manage']);
+
+    expect(await screen.findByRole('form', { name: 'Schüler/in anlegen' })).toBeInTheDocument();
+  });
+
+  it.each([[[]], [['students.manage']], [['classes.view', 'subjects.view']]])('blendet Schueler/innen ohne students.view aus (Rechte: %j)', async (permissions) => {
+    const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
+    render(<App apiClient={client} />);
+
+    await screen.findByRole('link', { name: 'Mein Konto' });
+    expect(screen.queryByRole('link', { name: 'Schüler/innen' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Menuepunkt Mein Unterricht (Ticket #20, Recht teaching.view)', () => {
+  const ME = (permissions: string[]) => ({
+    account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
+    permissions,
+    modules: ['core'],
+    session: { used_mfa: false, expires_at: '2026-11-17T12:00:00+00:00' }
+  });
+
+  it('zeigt Mein Unterricht mit teaching.view und oeffnet die Seite', async () => {
+    const { client } = fakeClient({
+      'GET /api/me': { data: ME(['teaching.view']) },
+      'GET /api/teaching': { data: { on: '2026-11-21', class_leaderships: [], teaching_groups: [] } }
+    });
+    render(<App apiClient={client} />);
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Mein Unterricht' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Mein Unterricht' })).toBeInTheDocument();
+    expect(await screen.findByText('Sie leiten heute keine Klasse.')).toBeInTheDocument();
+  });
+
+  it('blendet Mein Unterricht ohne teaching.view aus, auch mit den Stammdatenrechten', async () => {
+    const { client } = fakeClient({ 'GET /api/me': { data: ME(['classes.view', 'teaching_groups.view', 'students.view']) } });
+    render(<App apiClient={client} />);
+
+    await screen.findByRole('link', { name: 'Mein Konto' });
+    expect(screen.queryByRole('link', { name: 'Mein Unterricht' })).not.toBeInTheDocument();
   });
 });

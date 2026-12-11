@@ -7,9 +7,14 @@ export interface Outcome {
   reason: string | null;
 }
 
-/** Aktion auf einer Rolle (Review #11): bearbeiten, loeschen oder das MFA-Merkmal aendern. */
+/** Aktionen auf einer Rolle (Review #11): bearbeiten, loeschen oder das MFA-Merkmal aendern. */
+export type RoleManagementAction = 'edit' | 'delete' | 'set_mfa';
+
+/** Schutzstufen der Rollen (ADR 0002 B4, Nachtrag #11); die Regeln dazu liegen in der API. */
+export type RoleProtection = 'wildcard' | 'protected' | 'standard' | 'custom';
+
 export interface RoleAction extends Outcome {
-  action: 'edit' | 'delete' | 'set_mfa';
+  action: RoleManagementAction;
 }
 
 /** Ob ein noch fehlendes Recht der Rolle (bzw. einer neuen Rolle) hinzugefuegt werden darf. */
@@ -38,7 +43,7 @@ export interface RoleRow {
   permissions: string[];
   all_permissions: boolean;
   requires_mfa: boolean;
-  protection: 'wildcard' | 'protected' | 'standard' | 'custom' | string;
+  protection: RoleProtection;
   account_count: number;
   /** Was der Betrachter an dieser Rolle tun darf, mit Begruendung bei einem Nein (die Regeln liegen in der API). */
   actions: RoleAction[];
@@ -54,15 +59,20 @@ export interface CatalogEntry {
 }
 
 /** Anzeigetexte der Schutzstufen; unbekannte Werte erscheinen unveraendert. */
-const PROTECTION_LABEL: Record<string, string> = {
+const PROTECTION_LABEL: Record<RoleProtection, string> = {
   wildcard: 'Alle Rechte fest',
   protected: 'Rechte fest',
   standard: 'Standardrolle',
   custom: 'Eigene Rolle'
 };
 
-export function protectionLabel(protection: string): string {
+export function protectionLabel(protection: RoleProtection): string {
   return PROTECTION_LABEL[protection] ?? protection;
+}
+
+/** Die Auskunft der API zu einer Aktion auf der Rolle; fehlt sie, gilt die Aktion als gesperrt ({@link blockedReason}). */
+export function roleAction(role: RoleRow, action: RoleManagementAction): RoleAction | undefined {
+  return role.actions.find((entry) => entry.action === action);
 }
 
 /** Deutscher Name eines Rechts aus dem Katalog; ohne Eintrag der Schluessel. */

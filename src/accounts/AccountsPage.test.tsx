@@ -3,6 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import AccountsPage from './AccountsPage';
 import { fakeClient } from '../test/fakeHttp';
+import { NO_ACCOUNT_RIGHTS, type AccountViewerRights } from './viewerRights';
+
+/** Die Rechte des Betrachters: nur die genannten. */
+const rights = (...granted: (keyof AccountViewerRights)[]): AccountViewerRights => ({ ...NO_ACCOUNT_RIGHTS, ...Object.fromEntries(granted.map((key) => [key, true])) });
 
 const ADMIN = { id: '11111111-1111-4111-8111-111111111111', email: 'admin@schule.test', login_name: 'admin', status: 'active', invited_at: '2026-11-10T12:00:00+00:00' };
 const INVITED = { id: '22222222-2222-4222-8222-222222222222', email: 'neu@schule.test', login_name: 'max.muster', status: 'invited', invited_at: '2026-11-12T12:00:00+00:00' };
@@ -13,7 +17,7 @@ const list = (...accounts: unknown[]) => ({ 'GET /api/accounts': { data: { accou
 describe('Konten: Liste', () => {
   it('zeigt waehrend des Ladens einen Hinweis und danach E-Mail, Anmeldename, Status und Eingeladen-am', async () => {
     const { client } = fakeClient(list(ADMIN, INVITED, INACTIVE));
-    render(<AccountsPage apiClient={client} canInvite />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
 
     expect(screen.getByText('Konten werden geladen …')).toBeInTheDocument();
 
@@ -27,7 +31,7 @@ describe('Konten: Liste', () => {
 
   it('kennzeichnet ein deaktiviertes Konto mit offenem Abgleich in der Liste (Ticket #42)', async () => {
     const { client } = fakeClient(list(ADMIN, { ...INACTIVE, login_sync_pending: true }, { ...INACTIVE, id: 'x', login_name: 'abgeglichen', login_sync_pending: false }));
-    render(<AccountsPage apiClient={client} canInvite />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
 
     const pending = (await screen.findByText('sperre', { selector: 'td' })).closest('tr')!;
     expect(within(pending).getByText('Abgleich offen')).toBeInTheDocument();
@@ -42,7 +46,7 @@ describe('Konten: Liste', () => {
     const { client } = fakeClient({
       'GET /api/accounts': () => (++attempts === 1 ? { status: 500 } : { data: { accounts: [ADMIN] } })
     });
-    render(<AccountsPage apiClient={client} canInvite />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Die Konten konnten nicht geladen werden');
     await userEvent.click(screen.getByRole('button', { name: 'Erneut laden' }));
@@ -55,7 +59,7 @@ describe('Konten: Liste', () => {
 describe('Konten: Rechte', () => {
   it('zeigt ohne accounts.invite weder das Einladen-Formular noch Erneut-einladen-Schaltflaechen', async () => {
     const { client } = fakeClient(list(ADMIN, INVITED));
-    render(<AccountsPage apiClient={client} canInvite={false} />);
+    render(<AccountsPage apiClient={client} rights={rights()} />);
 
     await screen.findByText('neu@schule.test', { selector: 'td' });
     expect(screen.queryByRole('button', { name: 'Einladen' })).not.toBeInTheDocument();
@@ -65,7 +69,7 @@ describe('Konten: Rechte', () => {
 
   it('bietet Erneut einladen nur fuer Konten im Status eingeladen', async () => {
     const { client } = fakeClient(list(ADMIN, INVITED, INACTIVE));
-    render(<AccountsPage apiClient={client} canInvite />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
 
     await screen.findByText('neu@schule.test', { selector: 'td' });
     expect(screen.getAllByRole('button', { name: /Erneut einladen/ })).toHaveLength(1);
@@ -74,7 +78,7 @@ describe('Konten: Rechte', () => {
 
 describe('Konten: Einladen', () => {
   async function invite(client: ReturnType<typeof fakeClient>['client'], email: string, loginName?: string) {
-    render(<AccountsPage apiClient={client} canInvite />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
     await screen.findByText('admin@schule.test', { selector: 'td' });
     await userEvent.type(screen.getByLabelText('E-Mail (optional)'), email);
     if (loginName) await userEvent.type(screen.getByLabelText('Anmeldename (optional)'), loginName);
@@ -110,7 +114,7 @@ describe('Konten: Einladen', () => {
 
   it('verlangt E-Mail oder Anmeldename: ohne beides ist Einladen gesperrt', async () => {
     const { client } = fakeClient(list(ADMIN));
-    render(<AccountsPage apiClient={client} canInvite />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
     await screen.findByText('admin@schule.test', { selector: 'td' });
 
     expect(screen.getByRole('button', { name: 'Einladen' })).toBeDisabled();
@@ -155,7 +159,7 @@ describe('Konten: Erneut einladen', () => {
       ...list(INVITED),
       [`POST /api/accounts/${INVITED.id}/reinvite`]: { data: { account: { ...INVITED, invited_at: '2026-11-15T12:00:00+00:00' }, invite_code: null } }
     });
-    render(<AccountsPage apiClient={client} canInvite />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Erneut einladen: neu@schule.test' }));
 
@@ -168,7 +172,7 @@ describe('Konten: Erneut einladen', () => {
       ...list(INVITED),
       [`POST /api/accounts/${INVITED.id}/reinvite`]: { status: 409, data: { error: 'x', code: 'already_active' } }
     });
-    render(<AccountsPage apiClient={client} canInvite />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
 
     await userEvent.click(await screen.findByRole('button', { name: /Erneut einladen/ }));
 
@@ -180,7 +184,7 @@ describe('Konten: Einladung per Anmeldename mit Einladungskarte', () => {
   const PUPIL = { id: '44444444-4444-4444-8444-444444444444', email: null, login_name: 'schueler.eins', status: 'invited', invited_at: '2026-11-17T12:00:00+00:00' };
   const CODE = 'ABCD-EFGH-JKMN-PQRS';
   const renderPage = (client: ReturnType<typeof fakeClient>['client']) =>
-    render(<AccountsPage apiClient={client} canInvite schoolName="Goethe-Schule" origin="https://schule.example.test" />);
+    render(<AccountsPage apiClient={client} rights={rights('invite')} schoolName="Goethe-Schule" origin="https://schule.example.test" />);
 
   async function invitePupil(client: ReturnType<typeof fakeClient>['client']) {
     renderPage(client);
@@ -311,7 +315,7 @@ describe('Konten: Detailansicht (Ticket #34)', () => {
 
   it('oeffnet mit einem Verwaltungsrecht die Detailansicht eines Kontos und kehrt zur Liste zurueck', async () => {
     const { client, calls } = fakeClient(routes);
-    render(<AccountsPage apiClient={client} canInvite={false} canViewAccess canAssignRoles />);
+    render(<AccountsPage apiClient={client} rights={rights('viewAccess', 'assignRoles')} />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Rollen und Rechte: admin@schule.test' }));
 
@@ -329,19 +333,19 @@ describe('Konten: Detailansicht (Ticket #34)', () => {
       permission_actions: [{ permission: 'accounts.view', name: 'Konten ansehen', group: 'Konten', action: 'grant', allowed: true, code: null, reason: null }]
     };
     const { client } = fakeClient({ ...routes, [`GET /api/accounts/${ADMIN.id}/access`]: { data: withAction } });
-    const { unmount } = render(<AccountsPage apiClient={client} canInvite={false} canViewAccess canAssignPermissions />);
+    const { unmount } = render(<AccountsPage apiClient={client} rights={rights('viewAccess', 'assignPermissions')} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Rollen und Rechte: admin@schule.test' }));
     expect(await screen.findByRole('button', { name: 'Einzelrecht gewähren: Konten ansehen' })).toBeEnabled();
     unmount();
 
-    render(<AccountsPage apiClient={client} canInvite={false} canViewAccess />);
+    render(<AccountsPage apiClient={client} rights={rights('viewAccess')} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Rollen und Rechte: admin@schule.test' }));
     expect(await screen.findByRole('button', { name: 'Einzelrecht gewähren: Konten ansehen' })).toBeDisabled();
   });
 
   it('zeigt ohne Verwaltungsrecht keine Detail-Schaltflaeche', async () => {
     const { client } = fakeClient(routes);
-    render(<AccountsPage apiClient={client} canInvite={false} />);
+    render(<AccountsPage apiClient={client} rights={rights()} />);
 
     await screen.findByText('neu@schule.test', { selector: 'td' });
     expect(screen.queryByRole('button', { name: /Rollen und Rechte/ })).not.toBeInTheDocument();
