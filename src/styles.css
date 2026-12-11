@@ -150,6 +150,9 @@ h1 {
   .responsive-table tbody th { font-size: 1.1rem; }
   .responsive-table td[data-label] { display: flex; justify-content: space-between; gap: 12px; }
   .responsive-table td[data-label]::before { content: attr(data-label); color: #8ab4ff; }
+  /* Schuelerimport (Ticket #21): Zeilennummer als Kartentitel mit Wort davor; Auswahl mit langem Text in voller Breite */
+  .responsive-table th[data-label]::before { content: attr(data-label) ' '; }
+  .responsive-table td.cell-stacked { flex-direction: column; gap: 4px; }
 }
 
 /* Bezeichnung in der Schuljahr-Liste, die die Detailansicht oeffnet (Ticket #55): sieht aus wie Text mit Link-Farbe */

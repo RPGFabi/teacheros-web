@@ -341,3 +341,23 @@ describe('Schueler/innen: Detail', () => {
     await waitFor(() => expect(lastNames()).toEqual(['Adler', 'Müller', 'Müller']));
   });
 });
+
+describe('Schueler/innen: CSV-Import', () => {
+  it('oeffnet den Import nur mit Verwaltungsrecht und laedt die Liste beim Zurueckgehen neu', async () => {
+    const { reads } = setup();
+    await screen.findByRole('rowheader', { name: 'Zander' });
+    await userEvent.click(screen.getByRole('button', { name: 'Aus CSV importieren' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Schüler/innen importieren' })).toBeInTheDocument();
+    const before = reads().length;
+
+    await userEvent.click(screen.getByRole('button', { name: 'Zurück zur Liste' }));
+    await screen.findByRole('rowheader', { name: 'Zander' });
+    await waitFor(() => expect(reads().length).toBe(before + 1));
+  });
+
+  it('bietet den Import ohne Verwaltungsrecht nicht an', async () => {
+    setup({ canManage: false });
+    await screen.findByRole('rowheader', { name: 'Zander' });
+    expect(screen.queryByRole('button', { name: 'Aus CSV importieren' })).not.toBeInTheDocument();
+  });
+});
