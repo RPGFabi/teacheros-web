@@ -1,4 +1,5 @@
 import AreasSection from './AreasSection';
+import BooksSection, { booksArea } from './BooksSection';
 import ItemsSection from './ItemsSection';
 import LocationsSection from './LocationsSection';
 import StocksSection from './StocksSection';
@@ -16,9 +17,10 @@ export const inventorySections: InventorySection[] = [
   { id: 'items', label: 'Einzelstücke', visible: canRead, render: (c) => <ItemsSection {...c} /> },
   { id: 'stocks', label: 'Bestände', visible: canRead, render: (c) => <StocksSection {...c} /> },
   { id: 'locations', label: 'Lagerorte', visible: canRead, render: (c) => <LocationsSection {...c} /> },
-  { id: 'areas', label: 'Inventarbereiche', render: (c) => <AreasSection {...c} /> }
+  { id: 'areas', label: 'Inventarbereiche', render: (c) => <AreasSection {...c} /> },
   // --- Stufe 2 (Ticket #87): Entnahme, Mindestbestand, Schäden. Hier einhängen.
 
   // --- Stufe 3 (Ticket #88): Buchtitel, Exemplare, Etiketten. Hier einhängen.
+  { id: 'books', label: 'Bücher', visible: (c) => canRead(c) && booksArea(c.areas) !== undefined, render: (c) => <BooksSection {...c} /> },
 
 ];

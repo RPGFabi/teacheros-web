@@ -164,3 +164,20 @@ h1 {
   list-style: none;
   font-size: 1.05rem;
 }
+
+/* Etikettenbogen der Exemplare (Ticket #88): 3 x 8 Etiketten zu 70 x 37 mm auf A4. Der Bogen hängt am Seitenrumpf (Portal); der Druck blendet die Seite dahinter aus. */
+.label-sheet-root { position: fixed; inset: 0; z-index: 1000; overflow: auto; padding: 16px; background: #1b1f2a; color: #fff; }
+.label-sheet-toolbar { max-width: 210mm; margin: 0 auto 16px; }
+.label-sheet { display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; width: 210mm; margin: 0 auto; background: #fff; }
+.label { box-sizing: border-box; width: 70mm; height: 37mm; padding: 3mm 4mm; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 1mm; background: #fff; color: #000; outline: 0.1mm dashed #bbb; break-inside: avoid; }
+.label__title { margin: 0; font-size: 7pt; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label__barcode { display: block; }
+.label__number { margin: 0; text-align: center; font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace; font-size: 10pt; font-weight: 700; letter-spacing: 0.06em; }
+@media print {
+  @page label-page { size: A4 portrait; margin: 0; }
+  html:has(.label-sheet-root), body:has(.label-sheet-root) { background: #fff; }
+  body:has(.label-sheet-root) #root { display: none !important; }
+  .label-sheet-root { position: static; inset: auto; overflow: visible; padding: 0; background: none; }
+  .label-sheet { page: label-page; width: auto; margin: 0; }
+  .label { outline: none; }
+}
