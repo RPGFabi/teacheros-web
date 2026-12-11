@@ -10,6 +10,24 @@ export function errorReason(err: unknown): string | undefined {
   return typeof reason === 'string' ? reason : undefined;
 }
 
+/** HTTP-Status einer Fehlerantwort; `undefined` ohne Antwort (Netzwerkfehler). */
+export function errorStatus(err: unknown): number | undefined {
+  const status = (err as { response?: { status?: unknown } } | null | undefined)?.response?.status;
+  return typeof status === 'number' ? status : undefined;
+}
+
+/** Meldung (`error`) einer Fehlerantwort, wenn die API eine nennt; `undefined` ohne Antwort oder bei leerer Meldung. */
+export function errorMessage(err: unknown): string | undefined {
+  const message = (err as { response?: { data?: { error?: unknown } } } | null | undefined)?.response?.data?.error;
+  return typeof message === 'string' && message !== '' ? message : undefined;
+}
+
+/** Der Rumpf einer Fehlerantwort, etwa mit Angaben wie `current_quantity` oder dem Ergebnis einer abgelehnten Übernahme; `undefined` ohne Antwort. Die Felder sind ungeprüft. */
+export function errorData<T extends object>(err: unknown): Partial<T> | undefined {
+  const data = (err as { response?: { data?: unknown } } | null | undefined)?.response?.data;
+  return typeof data === 'object' && data !== null ? (data as Partial<T>) : undefined;
+}
+
 /** Texte einer Fehlerbehandlung: je Fehlercode der API und, wenn kein Code passt, je Aktion ein allgemeiner Text. */
 export interface FailureTexts<A extends string> {
   codes: Record<string, string>;
@@ -31,10 +49,8 @@ export function describeFailure<A extends string>(err: unknown, action: A, texts
     return texts.codes[code];
   }
   if (texts.showApiMessageOnStatus !== undefined) {
-    const response = (err as { response?: { status?: unknown; data?: { error?: unknown } } } | null | undefined)?.response;
-    if (response?.status === texts.showApiMessageOnStatus && typeof response.data?.error === 'string' && response.data.error !== '') {
-      return response.data.error;
-    }
+    const message = errorMessage(err);
+    if (errorStatus(err) === texts.showApiMessageOnStatus && message !== undefined) return message;
   }
   return texts.fallback[action];
 }

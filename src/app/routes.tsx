@@ -2,7 +2,7 @@ import type { Me } from '../account/AccountPage';
 import { ADMINISTRATION_PERMISSIONS, hasPermission } from '../account/permissions';
 import { isModuleActive, type ModuleId } from './modules';
 
-export type PortalId = 'operations' | 'teacher' | 'teaching' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'students' | 'account';
+export type PortalId = 'operations' | 'teacher' | 'teaching' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'students' | 'inventory' | 'account';
 
 export interface Portal {
   id: PortalId;
@@ -110,6 +110,14 @@ export const portals: Portal[] = [
     path: '#/schueler',
     description: 'Schüler/innen der Schulinstanz.',
     requires: 'students.view'
+  },
+  {
+    id: 'inventory',
+    label: 'Inventar',
+    path: '#/inventar',
+    description: 'Inventarbereiche, Einzelstücke und Bestände der Schule.',
+    requiresAny: ['inventory.view', 'inventory.manage'],
+    module: 'inventory'
   },
   {
     id: 'account',

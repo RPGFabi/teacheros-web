@@ -12,6 +12,7 @@ import SubjectsPage from './subjects/SubjectsPage';
 import SchoolSettingsPage from './school-settings/SchoolSettingsPage';
 import TeachingGroupsPage from './teaching-groups/TeachingGroupsPage';
 import StudentsPage from './students/StudentsPage';
+import InventoryPage from './inventory/InventoryPage';
 import TeachingPage from './teaching/TeachingPage';
 import SchoolYearsPage from './school-years/SchoolYearsPage';
 import OutboxPage from './operations/OutboxPage';
@@ -19,16 +20,22 @@ import { useOutbox } from './operations/useOutbox';
 import MfaEnrollmentPage from './auth/MfaEnrollmentPage';
 import { apiClient as defaultApiClient, authClient as defaultAuthClient } from './api/clients';
 import { errorCode } from './api/errors';
+import type { InventoryLink } from './inventory/qr';
 
 export default function App({
   apiClient = defaultApiClient,
   authClient = defaultAuthClient,
   initialPortal = 'teacher',
+  inventoryLink = null,
+  onInventoryLinkDone = () => undefined,
   onReauthenticate = () => undefined
 }: {
   apiClient?: AxiosInstance;
   authClient?: AxiosInstance;
   initialPortal?: PortalId;
+  /** Ein gescannter QR-Code des Inventars (Ticket #87): wird im Portal Inventar geöffnet. */
+  inventoryLink?: InventoryLink | null;
+  onInventoryLinkDone?: () => void;
   /** Beendet die Sitzung fuer eine erneute Anmeldung und zeigt dort den Hinweis (nach der MFA-Einrichtung). */
   onReauthenticate?: (notice: string) => void;
 }) {
@@ -68,6 +75,14 @@ export default function App({
   const outbox = useOutbox(apiClient, hasPermission(me, 'operations.view'));
   const shownPortals = visiblePortals(me);
   const portal = shownPortals.find((p) => p.id === active) ?? shownPortals[0];
+  // Ohne Zugang zum Inventar (Modul aus, kein Recht) bleibt vom QR-Code nichts offen; die Adresse wird zurückgesetzt.
+  const inventoryAvailable = shownPortals.some((p) => p.id === 'inventory');
+  useEffect(() => {
+    if (inventoryLink && me !== null && !inventoryAvailable) {
+      setActive('account');
+      onInventoryLinkDone();
+    }
+  }, [inventoryLink, me, inventoryAvailable, onInventoryLinkDone]);
 
   if (enrollmentDemanded || me?.session?.mfa_enrollment_required) {
     return <MfaEnrollmentPage authClient={authClient} onReauthenticate={onReauthenticate} />;
@@ -140,6 +155,8 @@ export default function App({
         />
       ) : portal.id === 'teaching' ? (
         <TeachingPage apiClient={apiClient} />
+      ) : portal.id === 'inventory' ? (
+        <InventoryPage apiClient={apiClient} canManage={hasPermission(me, 'inventory.manage')} canView={hasPermission(me, 'inventory.view')} link={inventoryLink} onLinkDone={onInventoryLinkDone} />
       ) : portal.id === 'students' ? (
         <StudentsPage apiClient={apiClient} canManage={hasPermission(me, 'students.manage')} />
       ) : (
