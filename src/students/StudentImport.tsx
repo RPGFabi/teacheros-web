@@ -262,7 +262,7 @@ export default function StudentImport({ apiClient, onBack }: Props) {
                   const options = decisionOptions(row);
                   return (
                     <tr key={row.line}>
-                      <th scope="row">{row.line}</th>
+                      <th scope="row" data-label="Zeile">{row.line}</th>
                       <td data-label="Name">{`${row.last_name}, ${row.first_name}`}</td>
                       <td data-label="Geburtsdatum">{birthDateText(row.birth_date)}</td>
                       <td data-label="Klasse">{row.class_name ?? '–'}</td>
@@ -270,7 +270,7 @@ export default function StudentImport({ apiClient, onBack }: Props) {
                         <Chip variant={IMPORT_STATUS[row.status].variant}>{IMPORT_STATUS[row.status].label}</Chip>
                       </td>
                       <td data-label="Hinweis">{rowHint(row, decisions[row.line]) || '–'}</td>
-                      <td data-label="Entscheidung">
+                      <td data-label="Entscheidung" className="cell-stacked">
                         {options.length === 0 ? (
                           '–'
                         ) : (
