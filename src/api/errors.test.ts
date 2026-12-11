@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeFailure, errorCode, errorReason } from './errors';
+import { describeFailure, errorCode, errorData, errorMessage, errorReason, errorStatus } from './errors';
 
 describe('describeFailure', () => {
   const texts = {
@@ -61,5 +61,22 @@ describe('errorReason', () => {
     ['undefined', undefined]
   ])('liefert undefined %s', (_name, err) => {
     expect(errorReason(err)).toBeUndefined();
+  });
+});
+
+describe('errorStatus, errorMessage, errorData', () => {
+  const err = { response: { status: 409, data: { error: 'Schon vergeben.', code: 'x', current_quantity: '2.5' } } };
+
+  it('liest Status, Meldung und Rumpf einer Fehlerantwort', () => {
+    expect(errorStatus(err)).toBe(409);
+    expect(errorMessage(err)).toBe('Schon vergeben.');
+    expect(errorData<{ current_quantity: string }>(err)?.current_quantity).toBe('2.5');
+  });
+
+  it('liefert ohne Antwort oder bei leerer Meldung undefined', () => {
+    expect(errorStatus(new Error('netz'))).toBeUndefined();
+    expect(errorMessage(new Error('netz'))).toBeUndefined();
+    expect(errorMessage({ response: { data: { error: '' } } })).toBeUndefined();
+    expect(errorData(undefined)).toBeUndefined();
   });
 });

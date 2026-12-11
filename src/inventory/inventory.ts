@@ -1,4 +1,4 @@
-import { describeFailure, errorCode, type FailureTexts } from '../api/errors';
+import { describeFailure, errorCode, errorData, type FailureTexts } from '../api/errors';
 
 /** Wer einen Inventarbereich sieht oder aus ihm entnimmt (Source of Truth 17.17 Nr. 3): alle Lehrkräfte, ausgewählte Konten oder nur Verantwortliche. */
 export type Scope = 'teachers' | 'selected' | 'managers';
@@ -22,6 +22,12 @@ export interface AreaAccess {
   view: boolean;
   withdraw: boolean;
   manage_content: boolean;
+}
+
+/** Die Antwort von `GET /api/inventory/areas`: die sichtbaren Bereiche und, ob das Konto den Abschnitt „Offene Bücher“ erreicht (auch ohne Sicht auf die Bücherverwaltung, Klassenleitung). */
+export interface AreasResponse {
+  areas: Area[];
+  has_open_books: boolean;
 }
 
 /** Inventarbereich laut `GET /api/inventory/areas` (Ticket #86). `selected_accounts` kommt nur mit `inventory.manage`. */
@@ -94,7 +100,8 @@ export interface StockEntry {
   resulting_quantity: string;
   day: string;
   reason: string | null;
-  account: AccountRef;
+  /** Wer gebucht hat; die API nennt das Konto nur den Verantwortlichen des Bereichs und `inventory.manage`, sonst ist es `null`. */
+  account: AccountRef | null;
   recorded_at: string;
 }
 
@@ -175,6 +182,9 @@ export type InventoryAction =
   | 'receipt'
   | 'correction';
 
+/** Der eine Text für ein Einzelstück, das es nicht gibt oder das das Konto nicht sehen darf (unbekannt und versteckt sehen gleich aus). */
+export const ITEM_NOT_FOUND = 'Das Einzelstück gibt es nicht oder Sie dürfen es nicht sehen.';
+
 const FAILURE_TEXTS: FailureTexts<InventoryAction> = {
   codes: {
     forbidden: 'Dafür fehlt Ihnen das Recht oder Sie sind nicht Verantwortliche/r dieses Inventarbereichs.',
@@ -187,11 +197,14 @@ const FAILURE_TEXTS: FailureTexts<InventoryAction> = {
     storage_location_not_found: 'Den Lagerort gibt es nicht mehr. Die Liste wurde neu geladen.',
     storage_location_name_taken: 'Es gibt in diesem Bereich bereits einen Lagerort mit diesem Namen.',
     storage_location_linked: 'Am Lagerort liegen Einzelstücke oder Bestände. Er lässt sich erst löschen, wenn nichts mehr dort liegt.',
-    item_not_found: 'Das Einzelstück gibt es nicht oder Sie dürfen es nicht sehen. Die Liste wurde neu geladen.',
+    item_not_found: ITEM_NOT_FOUND,
+    item_on_loan: 'Das Exemplar ist ausgeliehen. Bitte nehmen Sie es zuerst zurück oder melden Sie es als verloren.',
     item_discarded: 'Das Einzelstück ist ausgetragen und lässt sich nicht ändern. Holen Sie es zuerst zurück.',
     item_already_discarded: 'Das Einzelstück ist bereits ausgetragen.',
     item_not_discarded: 'Das Einzelstück ist nicht ausgetragen.',
     item_linked: 'Das Einzelstück wurde schon benutzt und lässt sich nicht löschen. Tragen Sie es stattdessen aus, dann bleibt es auffindbar.',
+    books_area_items_are_copies: 'In der Bücherverwaltung entstehen Einzelstücke als Exemplare eines Buchtitels. Bitte legen Sie sie im Abschnitt „Bücher“ an.',
+    copy_name_fixed: 'Der Name eines Exemplars ist der Titel des Buchtitels. Bitte ändern Sie ihn im Abschnitt „Bücher“.',
     stock_not_found: 'Den Bestand gibt es nicht oder Sie dürfen ihn nicht sehen. Die Liste wurde neu geladen.',
     stock_linked: 'Der Bestand wurde schon bebucht und lässt sich nicht löschen. Tragen Sie stattdessen die Menge aus.',
     unit_locked: 'Die Einheit lässt sich nach der ersten Buchung nicht mehr ändern.',
@@ -221,7 +234,7 @@ const FAILURE_TEXTS: FailureTexts<InventoryAction> = {
  */
 export function describeInventoryFailure(err: unknown, action: InventoryAction = 'create'): string {
   if (errorCode(err) === 'stock_insufficient') {
-    const data = (err as { response?: { data?: { current_quantity?: unknown; unit?: unknown } } }).response?.data;
+    const data = errorData<{ current_quantity?: unknown; unit?: unknown }>(err);
     const current = typeof data?.current_quantity === 'string' ? formatQuantity(data.current_quantity) : null;
     const unit = typeof data?.unit === 'string' ? ` ${data.unit}` : '';
     return current === null ? 'Vom Bestand ist nicht so viel vorhanden.' : `Vom Bestand ist nicht so viel vorhanden: Aktuell sind ${current}${unit} da. Bitte geben Sie eine kleinere Menge an.`;

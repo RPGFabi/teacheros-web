@@ -19,6 +19,13 @@ export type StudentStatusFilter = StudentStatus | 'all';
 
 export const STATUS_LABEL: Record<StudentStatus, string> = { active: 'aktiv', left: 'ausgetreten' };
 
+/** Hinweis eines anderen Moduls vor dem Austritt (Ticket #89): nur Zahl und Text, nie ein Grund, den Austritt zu sperren. */
+export interface LeaveWarning {
+  code: string;
+  message: string;
+  count: number;
+}
+
 /**
  * Ein Austritt (Ticket #75): `last_day` ist der Stichtag (letzter Tag an der Schule), `returns_on` nach einer Rückkehr ihr erster
  * Tag zurück. Ausgetreten ist die Schüler/in vom Tag nach dem Stichtag bis zum Tag vor der Rückkehr.

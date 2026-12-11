@@ -2,6 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { Button, Card, Chip, ConfirmDialog, FormField, Select, TextInput } from '@hoelzle/react-ui';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
+import ItemDetail from './ItemDetail';
 import LocationSelect from './LocationSelect';
 import Pager from './Pager';
 import {
@@ -36,6 +37,7 @@ export default function ItemsSection({ apiClient, areas }: InventoryContext) {
   const [editing, setEditing] = useState<Item | null>(null);
   const [discarding, setDiscarding] = useState<Item | null>(null);
   const [deleting, setDeleting] = useState<Item | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
 
   const fetchItems = useCallback(async () => {
     const params: Record<string, unknown> = { status, page, per_page: PER_PAGE };
@@ -46,6 +48,8 @@ export default function ItemsSection({ apiClient, areas }: InventoryContext) {
   const { data, loadError, reload: load, busy, notice, error, run } = useResource<{ items: Item[] } & Paged, InventoryAction>(fetchItems, describeInventoryFailure);
 
   const managed = managedAreas(areas);
+  // In der Bücherverwaltung entstehen Einzelstücke als Exemplare eines Buchtitels (Ticket #88, Abschnitt „Bücher“).
+  const creatable = managed.filter((a) => a.kind !== 'books');
   const canManageIn = (item: Item) => managed.some((a) => a.id === item.area?.id);
 
   const search = (event: FormEvent) => {
@@ -62,7 +66,7 @@ export default function ItemsSection({ apiClient, areas }: InventoryContext) {
 
   return (
     <>
-      {managed.length > 0 && <ItemCreateForm apiClient={apiClient} areas={managed} busy={busy} run={run} />}
+      {creatable.length > 0 && <ItemCreateForm apiClient={apiClient} areas={creatable} busy={busy} run={run} />}
       {editing && !discarding && (
         <ItemEditForm
           key={editing.id}
@@ -86,6 +90,7 @@ export default function ItemsSection({ apiClient, areas }: InventoryContext) {
           }}
         />
       )}
+      {detailId && <ItemDetail key={detailId} apiClient={apiClient} areas={areas} itemId={detailId} onClose={() => setDetailId(null)} />}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       <ConfirmDialog
@@ -179,6 +184,7 @@ export default function ItemsSection({ apiClient, areas }: InventoryContext) {
                       )}
                     </td>
                     <td data-label="Aktionen">
+                      <Button variant="secondary" aria-label={`Details: ${item.number}`} onClick={() => setDetailId(item.id)}>Details</Button>{' '}
                       {canManageIn(item) &&
                         (item.status === 'discarded' ? (
                           <Button variant="secondary" disabled={busy} aria-label={`Zurückholen: ${item.number}`} onClick={() => void act('restore', item, 'restore', `Einzelstück ${item.number} zurückgeholt.`)}>

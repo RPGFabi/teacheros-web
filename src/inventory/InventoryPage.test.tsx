@@ -61,7 +61,7 @@ describe('Inventar-Portal: Aufbau', () => {
 
     expect(screen.getByText('Inventarbereiche werden geladen …')).toBeInTheDocument();
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
-    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche']);
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche', 'Entnahme', 'Mindestbestand', 'Schäden', 'QR-Codes']);
     expect(within(nav).getByRole('button', { name: 'Einzelstücke' })).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('rowheader', { name: '10000007' })).toBeInTheDocument();
     expect(calls.some((c) => c.url === '/api/inventory/areas')).toBe(true);
@@ -79,7 +79,7 @@ describe('Inventar-Portal: Aufbau', () => {
     render(<InventoryPage apiClient={client} canManage canView={false} />);
 
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
-    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche']);
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche', 'Entnahme', 'Mindestbestand', 'Schäden', 'QR-Codes']);
 
     // Einzelstuecke: lesbar, aber kein Anlegen und keine Aktionen
     expect(await screen.findByRole('rowheader', { name: '10000007' })).toBeInTheDocument();
@@ -441,6 +441,19 @@ describe('Inventar: Bestaende', () => {
     expect(first).toHaveTextContent('frau.sommer');
     const second = screen.getByRole('rowheader', { name: 'Zugang' }).closest('tr')!;
     expect(second).toHaveTextContent('+10,000 g');
+  });
+
+  it('zeigt das Journal auch ohne Konto, wenn die API es nicht nennt (nur Verantwortliche sehen es)', async () => {
+    await open([stock('s1', 'Kreide', chem)], {
+      'GET /api/inventory/stocks/s1/entries': {
+        data: paged('entries', [{ id: 1, kind: 'receipt', quantity: '10.000', resulting_quantity: '10.000', day: '2026-12-01', reason: null, account: null, recorded_at: '2026-12-01T09:00:00+00:00' }])
+      }
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Buchungen: Kreide' }));
+    const row = (await screen.findByRole('rowheader', { name: 'Zugang' })).closest('tr')!;
+    expect(row).toHaveTextContent('+10,000 g');
+    expect(within(row).getByText('–', { selector: '[data-label="Konto"]' })).toBeInTheDocument();
   });
 });
 
