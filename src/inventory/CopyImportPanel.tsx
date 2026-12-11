@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button, Card } from '@hoelzle/react-ui';
+import { errorData } from '../api/errors';
 import type { AxiosInstance } from 'axios';
 import { bytesToBase64, describeBooksFailure, MAX_IMPORT_BYTES, type BooksAction, type ImportResult } from './books';
 
@@ -15,7 +16,7 @@ function readBytes(file: File): Promise<Uint8Array> {
 
 /** Am Ergebnis einer abgelehnten Übernahme (409 `import_has_errors`) hängen dieselben Zeilen wie an der Vorschau. */
 function importResultOf(err: unknown): ImportResult | null {
-  const data = (err as { response?: { data?: Partial<ImportResult> } } | null)?.response?.data;
+  const data = errorData<Partial<ImportResult>>(err);
   return data !== undefined && Array.isArray(data.lines) && data.summary !== undefined ? (data as ImportResult) : null;
 }
 

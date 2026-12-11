@@ -5,7 +5,7 @@ import { formatDay } from '../shared/format';
 import ItemDamages from './ItemDamages';
 import { QrPrintPanel } from './QrLabels';
 import type { Area, Item } from './inventory';
-import { describeStage2Failure } from './stage2';
+import { describeDamageFailure } from './damages';
 
 const EVENT_LABEL: Record<NonNullable<Item['history']>[number]['kind'], string> = { created: 'Angelegt', discarded: 'Ausgetragen', restored: 'Zurückgeholt' };
 
@@ -23,7 +23,7 @@ export default function ItemDetail({ apiClient, areas, itemId, onClose }: { apiC
     try {
       setItem((await apiClient.get<{ item: Item }>(`/api/inventory/items/${itemId}`)).data.item);
     } catch (err) {
-      setFailure(describeStage2Failure(err, 'lookup'));
+      setFailure(describeDamageFailure(err, 'lookup'));
     }
   }, [apiClient, itemId]);
   useEffect(() => {

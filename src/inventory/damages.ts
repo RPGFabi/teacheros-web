@@ -1,10 +1,10 @@
 import { describeFailure, errorCode, type FailureTexts } from '../api/errors';
-import { describeInventoryFailure, type AccountRef, type AreaRef } from './inventory';
+import { describeInventoryFailure, ITEM_NOT_FOUND, type AccountRef, type AreaRef } from './inventory';
 import type { LoanStudent } from './loans';
 
 /**
- * Entnahme, Mindestbestand und Schäden (Ticket #87). Eigene Datei, damit die Typen und Fehlertexte der Grundlage (#86) und der
- * Bücher (#88) unverändert bleiben.
+ * Schäden (Glossar: Schaden, Ticket #87): der Typ, die Länge der Beschreibung und die Fehlertexte von Schadensmeldung, Reparatur,
+ * Entnahme und Suche per Nummer.
  */
 
 /** Schaden an einem Einzelstück (später auch an einem Exemplar) laut `GET /api/inventory/damages`. */
@@ -24,19 +24,19 @@ export interface Damage {
   student?: LoanStudent | null;
 }
 
-export type Stage2Action = 'withdraw' | 'damage_report' | 'damage_repair' | 'lookup';
+export type DamageAction = 'withdraw' | 'damage_report' | 'damage_repair' | 'lookup';
 
 export const MAX_DAMAGE_LENGTH = 500;
 
 /** Der eine Text für alles, was es nicht gibt oder was das Konto nicht sehen darf: unbekannt und versteckt sehen gleich aus. */
 export const NOT_FOUND = 'Dazu gibt es nichts, oder Sie dürfen es nicht sehen.';
 
-const FAILURE_TEXTS: FailureTexts<Stage2Action> = {
+const FAILURE_TEXTS: FailureTexts<DamageAction> = {
   codes: {
     forbidden: 'Dafür fehlt Ihnen das Recht in diesem Inventarbereich. Entnehmen dürfen nur, die der Bereich dafür vorsieht; als repariert markieren nur die Verantwortlichen.',
     invalid_request: 'Bitte prüfen Sie Ihre Eingaben.',
     stock_not_found: 'Den Bestand gibt es nicht oder Sie dürfen ihn nicht sehen.',
-    item_not_found: 'Das Einzelstück gibt es nicht oder Sie dürfen es nicht sehen.',
+    item_not_found: ITEM_NOT_FOUND,
     number_not_found: NOT_FOUND,
     damage_not_found: 'Den Schaden gibt es nicht oder Sie dürfen ihn nicht sehen. Die Liste wurde neu geladen.',
     damage_already_repaired: 'Der Schaden ist bereits als repariert markiert.',
@@ -52,6 +52,6 @@ const FAILURE_TEXTS: FailureTexts<Stage2Action> = {
 };
 
 /** Text zu einer abgelehnten Anfrage; eine zu große Entnahme nennt die aktuelle Menge (wie bei den Buchungen der Bestände). */
-export function describeStage2Failure(err: unknown, action: Stage2Action): string {
+export function describeDamageFailure(err: unknown, action: DamageAction): string {
   return errorCode(err) === 'stock_insufficient' ? describeInventoryFailure(err) : describeFailure(err, action, FAILURE_TEXTS);
 }

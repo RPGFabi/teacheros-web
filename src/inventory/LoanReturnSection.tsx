@@ -4,15 +4,9 @@ import type { AxiosInstance } from 'axios';
 import CameraScanner from './CameraScanner';
 import { NextDamageField, useNextDamage } from './NextDamage';
 import ScanInput from './ScanInput';
+import ScanResults, { type ScanResult } from './ScanResults';
 import { describeLoanFailure, studentName, type Loan } from './loans';
 import { createScanQueue } from './scanQueue';
-
-interface Result {
-  key: number;
-  code: string;
-  state: 'pending' | 'returned' | 'failed';
-  text: string;
-}
 
 /** Ein Scan mit dem Schadenstext, der beim Scan galt. */
 interface Scan {
@@ -28,7 +22,7 @@ interface Scan {
  */
 export default function LoanReturnSection({ apiClient }: { apiClient: AxiosInstance }) {
   const damage = useNextDamage();
-  const [results, setResults] = useState<Result[]>([]);
+  const [results, setResults] = useState<Array<ScanResult<'returned'>>>([]);
   const counter = useRef(0);
   const { restore } = damage;
 
@@ -37,7 +31,7 @@ export default function LoanReturnSection({ apiClient }: { apiClient: AxiosInsta
       createScanQueue<Scan>(async ({ code, damage: text }) => {
         const key = ++counter.current;
         setResults((rows) => [...rows, { key, code, state: 'pending', text: 'wird zurückgenommen …' }]);
-        const set = (state: Result['state'], message: string) => setResults((rows) => rows.map((r) => (r.key === key ? { ...r, state, text: message } : r)));
+        const set = (state: ScanResult<'returned'>['state'], message: string) => setResults((rows) => rows.map((r) => (r.key === key ? { ...r, state, text: message } : r)));
         try {
           const body: Record<string, unknown> = { number: code };
           if (text !== '') body.damage = text;
@@ -67,13 +61,7 @@ export default function LoanReturnSection({ apiClient }: { apiClient: AxiosInsta
         <ScanInput label="Nummer des Buchs" submitLabel="Zurücknehmen" placeholder="Buch scannen" disabled={damage.tooLong} onScan={scan}>
           <CameraScanner onScan={scan} disabled={damage.tooLong} />
         </ScanInput>
-        <ul aria-label="Zurückgenommene Bücher">
-          {results.map((r) => (
-            <li key={r.key} role={r.state === 'failed' ? 'alert' : undefined}>
-              <strong>{r.code}:</strong> {r.text}
-            </li>
-          ))}
-        </ul>
+        <ScanResults label="Zurückgenommene Bücher" results={results} />
       </section>
     </Card>
   );

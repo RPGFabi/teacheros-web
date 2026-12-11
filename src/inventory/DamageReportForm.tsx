@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button, Card, FormField, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { requiredTextProblem, type Item } from './inventory';
-import { describeStage2Failure, MAX_DAMAGE_LENGTH, type Damage } from './stage2';
+import { describeDamageFailure, MAX_DAMAGE_LENGTH, type Damage } from './damages';
 
 /**
  * Schaden an einem Einzelstück melden (Ticket #87, Glossar: Schaden): Text und optional das Datum (leer = heute). Jede
@@ -38,7 +38,7 @@ export default function DamageReportForm({
       setDay('');
       onReported(damage, `Der Schaden an ${item.number} ${item.name} ist gemeldet.`);
     } catch (err) {
-      setError(describeStage2Failure(err, 'damage_report'));
+      setError(describeDamageFailure(err, 'damage_report'));
     } finally {
       setBusy(false);
     }

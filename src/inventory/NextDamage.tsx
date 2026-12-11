@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { FormField, TextInput } from '@hoelzle/react-ui';
-import { MAX_DAMAGE_LENGTH } from './stage2';
+import { MAX_DAMAGE_LENGTH } from './damages';
 
 /**
  * Der Schadenstext zum nächsten gescannten Buch (Ticket #89), für Ausgabe und Rückgabe gleich: Er gehört zu dem Scan, bei dem er

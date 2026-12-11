@@ -4,6 +4,7 @@ import type { AxiosInstance } from 'axios';
 import CameraScanner from './CameraScanner';
 import { NextDamageField, useNextDamage } from './NextDamage';
 import ScanInput from './ScanInput';
+import ScanResults, { type ScanResult } from './ScanResults';
 import { booksCount, describeLoanFailure, studentName, type ClassLoans, type ClassOverview, type ClassStudent, type Loan } from './loans';
 import { createScanQueue } from './scanQueue';
 
@@ -11,14 +12,6 @@ import { createScanQueue } from './scanQueue';
 interface Scan {
   code: string;
   damage: string;
-}
-
-/** Ergebnis eines Scans, in der Reihenfolge der Scans. */
-interface Result {
-  key: number;
-  code: string;
-  state: 'pending' | 'issued' | 'failed';
-  text: string;
 }
 
 /**
@@ -120,7 +113,7 @@ function IssueTo({ apiClient, student, className, onNext }: { apiClient: AxiosIn
   const name = studentName(student);
   const damage = useNextDamage();
   const { restore } = damage;
-  const [results, setResults] = useState<Result[]>([]);
+  const [results, setResults] = useState<ScanResult<'issued'>[]>([]);
   const [working, setWorking] = useState(0);
   const counter = useRef(0);
   const studentId = student.id;
@@ -131,7 +124,7 @@ function IssueTo({ apiClient, student, className, onNext }: { apiClient: AxiosIn
         const key = ++counter.current;
         setResults((rows) => [...rows, { key, code, state: 'pending', text: 'wird ausgegeben …' }]);
         setWorking((n) => n + 1);
-        const set = (state: Result['state'], text: string) => setResults((rows) => rows.map((r) => (r.key === key ? { ...r, state, text } : r)));
+        const set = (state: ScanResult<'issued'>['state'], text: string) => setResults((rows) => rows.map((r) => (r.key === key ? { ...r, state, text } : r)));
         try {
           const body: Record<string, unknown> = { student_id: studentId, number: code };
           if (text !== '') body.damage = text;
@@ -167,13 +160,7 @@ function IssueTo({ apiClient, student, className, onNext }: { apiClient: AxiosIn
         <ScanInput label="Nummer des Buchs" submitLabel="Ausgeben" placeholder="Buch scannen" disabled={damage.tooLong} onScan={scan}>
           <CameraScanner onScan={scan} disabled={damage.tooLong} />
         </ScanInput>
-        <ul aria-label="Ausgegebene Bücher">
-          {results.map((r) => (
-            <li key={r.key} role={r.state === 'failed' ? 'alert' : undefined}>
-              <strong>{r.code}:</strong> {r.text}
-            </li>
-          ))}
-        </ul>
+        <ScanResults label="Ausgegebene Bücher" results={results} />
         {results.length > 0 && (
           <p role="status">
             {issued === 0 ? 'Noch kein Buch ausgegeben.' : `${booksCount(issued)} an ${name} ausgegeben.`}

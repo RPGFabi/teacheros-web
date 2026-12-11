@@ -5,7 +5,7 @@ import { useResource } from '../shared/useResource';
 import DamageReportForm from './DamageReportForm';
 import DamageTable from './DamageTable';
 import { PER_PAGE, type Item, type Paged } from './inventory';
-import { describeStage2Failure, type Damage, type Stage2Action } from './stage2';
+import { describeDamageFailure, type Damage, type DamageAction } from './damages';
 
 /**
  * Die Schäden eines Einzelstücks (Ticket #87) mit der Meldung eines neuen Schadens (nur an vorhandenen Einzelstücken) und, für
@@ -15,7 +15,7 @@ export default function ItemDamages({ apiClient, item, canRepair }: { apiClient:
   const [repairing, setRepairing] = useState<Damage | null>(null);
   const [reported, setReported] = useState<string | null>(null);
   const fetchDamages = useCallback(async () => (await apiClient.get<{ damages: Damage[] } & Paged>(`/api/inventory/items/${item.id}/damages`, { params: { per_page: PER_PAGE } })).data, [apiClient, item.id]);
-  const { data, loadError, reload, busy, notice, error, run } = useResource<{ damages: Damage[] } & Paged, Stage2Action>(fetchDamages, describeStage2Failure);
+  const { data, loadError, reload, busy, notice, error, run } = useResource<{ damages: Damage[] } & Paged, DamageAction>(fetchDamages, describeDamageFailure);
 
   return (
     <>

@@ -8,7 +8,7 @@ import ItemPicker from './ItemPicker';
 import Pager from './Pager';
 import { managedAreas, PER_PAGE, type Item, type Paged } from './inventory';
 import type { InventoryContext } from './sections';
-import { describeStage2Failure, type Damage, type Stage2Action } from './stage2';
+import { describeDamageFailure, type Damage, type DamageAction } from './damages';
 
 type StatusFilter = 'open' | 'repaired' | 'all';
 
@@ -36,7 +36,7 @@ export default function DamagesSection({ apiClient, areas }: InventoryContext) {
     if (areaFilter !== '') params.area_id = areaFilter;
     return (await apiClient.get<{ damages: Damage[] } & Paged>('/api/inventory/damages', { params })).data;
   }, [apiClient, query, areaFilter, status, page]);
-  const { data, loadError, reload, busy, notice, error, run } = useResource<{ damages: Damage[] } & Paged, Stage2Action>(fetchDamages, describeStage2Failure);
+  const { data, loadError, reload, busy, notice, error, run } = useResource<{ damages: Damage[] } & Paged, DamageAction>(fetchDamages, describeDamageFailure);
 
   const managed = managedAreas(areas);
   const canRepair = (damage: Damage) => managed.some((a) => a.id === damage.area?.id);

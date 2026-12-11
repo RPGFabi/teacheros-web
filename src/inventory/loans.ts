@@ -1,4 +1,4 @@
-import { describeFailure, errorCode, type FailureTexts } from '../api/errors';
+import { describeFailure, errorCode, errorMessage, type FailureTexts } from '../api/errors';
 
 /** Eine Schüler/in, wie die Ausleihen sie nennen (Name; die Kennung ist die der Person). */
 export interface LoanStudent {
@@ -92,8 +92,8 @@ const FAILURE_TEXTS: FailureTexts<LoanAction> = {
 /** Text zu einer abgelehnten Anfrage der Buchausleihe. Bei `copy_on_loan` nennt die API selbst, bei wem das Buch ist. */
 export function describeLoanFailure(err: unknown, action: LoanAction = 'issue'): string {
   if (errorCode(err) === 'copy_on_loan') {
-    const message = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
-    if (typeof message === 'string' && message !== '') return message;
+    const message = errorMessage(err);
+    if (message !== undefined) return message;
   }
   return describeFailure(err, action, FAILURE_TEXTS);
 }

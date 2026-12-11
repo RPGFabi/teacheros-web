@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Button, Card } from '@hoelzle/react-ui';
+import { errorStatus } from '../api/errors';
 import ItemDamages from './ItemDamages';
 import type { Copy } from './books';
-import type { Item, Stock } from './inventory';
+import { formatQuantity, type Item, type Stock } from './inventory';
 import type { InventoryLink } from './qr';
 import type { InventoryContext } from './sections';
-import { NOT_FOUND } from './stage2';
+import { NOT_FOUND } from './damages';
 import WithdrawForm from './WithdrawForm';
 
 type Target = { state: 'loading' } | { state: 'missing' } | { state: 'failed' } | { state: 'stock'; stock: Stock } | { state: 'item'; item: Item }
@@ -32,7 +33,7 @@ export default function InventoryLinkView({ apiClient, areas, link, onDone }: Pi
         if (found.copy !== undefined) return { state: 'copy', copy: found.copy };
         return found.item === undefined ? { state: 'missing' } : { state: 'item', item: found.item };
       } catch (err) {
-        return (err as { response?: { status?: number } }).response?.status === 404 ? { state: 'missing' } : { state: 'failed' };
+        return errorStatus(err) === 404 ? { state: 'missing' } : { state: 'failed' };
       }
     };
     void load().then((result) => !cancelled && setTarget(result));
@@ -55,7 +56,7 @@ export default function InventoryLinkView({ apiClient, areas, link, onDone }: Pi
               <WithdrawForm apiClient={apiClient} stock={target.stock} onWithdrawn={(stock, text) => { setTarget({ state: 'stock', stock }); setMessage(text); }} />
             ) : (
               <p>
-                {target.stock.name}: Aus diesem Bestand dürfen Sie nicht entnehmen. Aktuell sind {target.stock.quantity.replace('.', ',')} {target.stock.unit} da.
+                {target.stock.name}: Aus diesem Bestand dürfen Sie nicht entnehmen. Aktuell sind {formatQuantity(target.stock.quantity)} {target.stock.unit} da.
               </p>
             )}
             {message && <p role="status">{message}</p>}

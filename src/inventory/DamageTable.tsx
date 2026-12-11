@@ -1,7 +1,7 @@
 import { Button, Chip } from '@hoelzle/react-ui';
 import { formatDay } from '../shared/format';
 import { studentName } from './loans';
-import type { Damage } from './stage2';
+import type { Damage } from './damages';
 
 /**
  * Tabelle von Schäden (Ticket #87): Beschreibung, Meldung (Tag und Konto), Status und, wo das Konto den Bereich verantwortet,

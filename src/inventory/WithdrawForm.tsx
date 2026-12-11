@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button, Card, FormField, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { apiQuantity, formatQuantity, MAX_REASON_LENGTH, optionalTextProblem, quantityProblem, type Stock } from './inventory';
-import { describeStage2Failure } from './stage2';
+import { describeDamageFailure } from './damages';
 
 /**
  * Entnahme aus einem Bestand (Ticket #87, Glossar: Entnahme): Menge, optional Datum (leer = heute) und Grund. Das Konto setzt
@@ -44,7 +44,7 @@ export default function WithdrawForm({
       setDay('');
       onWithdrawn(updated, `Entnommen: ${formatQuantity(body.quantity)} ${stock.unit} ${stock.name}. Jetzt noch ${formatQuantity(updated.quantity)} ${updated.unit}.`);
     } catch (err) {
-      setError(describeStage2Failure(err, 'withdraw'));
+      setError(describeDamageFailure(err, 'withdraw'));
     } finally {
       setBusy(false);
     }

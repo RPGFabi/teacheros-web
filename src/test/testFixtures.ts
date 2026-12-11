@@ -1,5 +1,5 @@
 import type { Area, Item, Stock } from '../inventory/inventory';
-import type { Damage } from '../inventory/stage2';
+import type { Damage } from '../inventory/damages';
 import type { FakeCall } from './fakeHttp';
 
 /** Gemeinsame Testdaten der Inventar-Tests ab Ticket #87 (nur synthetische Daten). */

@@ -1,4 +1,4 @@
-import { describeFailure, errorCode, type FailureTexts } from '../api/errors';
+import { describeFailure, errorCode, errorData, type FailureTexts } from '../api/errors';
 
 /** Wer einen Inventarbereich sieht oder aus ihm entnimmt (Source of Truth 17.17 Nr. 3): alle Lehrkräfte, ausgewählte Konten oder nur Verantwortliche. */
 export type Scope = 'teachers' | 'selected' | 'managers';
@@ -182,6 +182,9 @@ export type InventoryAction =
   | 'receipt'
   | 'correction';
 
+/** Der eine Text für ein Einzelstück, das es nicht gibt oder das das Konto nicht sehen darf (unbekannt und versteckt sehen gleich aus). */
+export const ITEM_NOT_FOUND = 'Das Einzelstück gibt es nicht oder Sie dürfen es nicht sehen.';
+
 const FAILURE_TEXTS: FailureTexts<InventoryAction> = {
   codes: {
     forbidden: 'Dafür fehlt Ihnen das Recht oder Sie sind nicht Verantwortliche/r dieses Inventarbereichs.',
@@ -194,7 +197,7 @@ const FAILURE_TEXTS: FailureTexts<InventoryAction> = {
     storage_location_not_found: 'Den Lagerort gibt es nicht mehr. Die Liste wurde neu geladen.',
     storage_location_name_taken: 'Es gibt in diesem Bereich bereits einen Lagerort mit diesem Namen.',
     storage_location_linked: 'Am Lagerort liegen Einzelstücke oder Bestände. Er lässt sich erst löschen, wenn nichts mehr dort liegt.',
-    item_not_found: 'Das Einzelstück gibt es nicht oder Sie dürfen es nicht sehen. Die Liste wurde neu geladen.',
+    item_not_found: ITEM_NOT_FOUND,
     item_on_loan: 'Das Exemplar ist ausgeliehen. Bitte nehmen Sie es zuerst zurück oder melden Sie es als verloren.',
     item_discarded: 'Das Einzelstück ist ausgetragen und lässt sich nicht ändern. Holen Sie es zuerst zurück.',
     item_already_discarded: 'Das Einzelstück ist bereits ausgetragen.',
@@ -231,7 +234,7 @@ const FAILURE_TEXTS: FailureTexts<InventoryAction> = {
  */
 export function describeInventoryFailure(err: unknown, action: InventoryAction = 'create'): string {
   if (errorCode(err) === 'stock_insufficient') {
-    const data = (err as { response?: { data?: { current_quantity?: unknown; unit?: unknown } } }).response?.data;
+    const data = errorData<{ current_quantity?: unknown; unit?: unknown }>(err);
     const current = typeof data?.current_quantity === 'string' ? formatQuantity(data.current_quantity) : null;
     const unit = typeof data?.unit === 'string' ? ` ${data.unit}` : '';
     return current === null ? 'Vom Bestand ist nicht so viel vorhanden.' : `Vom Bestand ist nicht so viel vorhanden: Aktuell sind ${current}${unit} da. Bitte geben Sie eine kleinere Menge an.`;
