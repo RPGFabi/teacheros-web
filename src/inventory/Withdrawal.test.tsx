@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import InventoryPage from './InventoryPage';
 import { fakeClient } from '../test/fakeHttp';
-import { area, mine, paged, posts, stock, viewOnly } from './testFixtures';
+import { area, mine, paged, posts, stock, viewOnly } from '../test/testFixtures';
 
 async function openSection(name: string) {
   const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import InventoryPage from './InventoryPage';
 import { QrLabelSheet } from './QrLabels';
 import { fakeClient } from '../test/fakeHttp';
-import { area, item, mine, paged, stock } from './testFixtures';
+import { area, item, mine, paged, stock } from '../test/testFixtures';
 
 async function openSection(name: string) {
   const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });

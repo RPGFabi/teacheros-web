@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import InventoryPage from './InventoryPage';
 import { fakeClient } from '../test/fakeHttp';
-import { area, item, mine, paged, posts, stock, viewOnly } from './testFixtures';
+import { area, item, mine, paged, posts, stock, viewOnly } from '../test/testFixtures';
 
 describe('Einstieg über QR-Code (Ticket #87)', () => {
   it('oeffnet bei einem Bestand direkt die Entnahme und bucht sie', async () => {

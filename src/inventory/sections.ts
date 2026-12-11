@@ -18,8 +18,8 @@ export interface InventoryContext {
 }
 
 /**
- * Ein Abschnitt des Inventar-Portals (Ticket #86). Spätere Stufen (Entnahme #87, Bücher #88) hängen ihren Abschnitt in
- * `inventorySections.tsx` ein und ändern das Portal nicht.
+ * Ein Abschnitt des Inventar-Portals (Ticket #86). Die Abschnitte stehen in `inventorySections.tsx`; ein neuer Abschnitt ändert
+ * das Portal (`InventoryPage`) nicht.
  */
 export interface InventorySection {
   id: string;

@@ -8,7 +8,7 @@ import LoanReturnSection from './LoanReturnSection';
 import OpenLoansSection from './OpenLoansSection';
 import BookTitleDetail from './BookTitleDetail';
 import { describeLoanFailure, type ClassLoans, type Loan } from './loans';
-import { area, damage, item, mine, viewOnly } from './testFixtures';
+import { area, damage, item, mine, viewOnly } from '../test/testFixtures';
 import { fakeClient, type FakeCall } from '../test/fakeHttp';
 
 type Routes = Parameters<typeof fakeClient>[0];

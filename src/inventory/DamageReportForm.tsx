@@ -5,7 +5,7 @@ import { requiredTextProblem, type Item } from './inventory';
 import { describeStage2Failure, MAX_DAMAGE_LENGTH, type Damage } from './stage2';
 
 /**
- * Schaden an einem Einzelstück melden (Ticket #87, Glossar: Mängelmeldung): Text und optional das Datum (leer = heute). Jede
+ * Schaden an einem Einzelstück melden (Ticket #87, Glossar: Schaden): Text und optional das Datum (leer = heute). Jede
  * Meldung ist ein eigener Eintrag. Melden darf jedes Konto, das den Bereich sieht; auch nach dem Scan eines QR-Codes.
  */
 export default function DamageReportForm({

@@ -13,7 +13,7 @@ import { describeStage2Failure, type Damage, type Stage2Action } from './stage2'
 type StatusFilter = 'open' | 'repaired' | 'all';
 
 /**
- * Abschnitt „Schäden“ (Ticket #87, Glossar: Mängelmeldung): die Schäden an Einzelstücken aller sichtbaren Bereiche, standardmäßig
+ * Abschnitt „Schäden“ (Ticket #87, Glossar: Schaden): die Schäden an Einzelstücken aller sichtbaren Bereiche, standardmäßig
  * die offenen (die Liste der Verantwortlichen), mit Suche, Status- und Bereichsfilter. Verantwortliche markieren einen Schaden als
  * repariert; er bleibt dokumentiert. Jedes Konto, das den Bereich sieht, meldet einen Schaden, auch ohne QR-Code: Einzelstück
  * suchen, Text und Datum angeben.
