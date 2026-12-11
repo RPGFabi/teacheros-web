@@ -35,7 +35,7 @@ describe('describeFailure', () => {
 
 describe('errorCode', () => {
   it('liest den Code der Fehlerantwort {error, code}', () => {
-    expect(errorCode({ response: { data: { error: 'x', code: 'last_admin' } } })).toBe('last_admin');
+    expect(errorCode({ response: { data: { error: 'x', code: 'schuladmin_required' } } })).toBe('schuladmin_required');
   });
 
   it.each([

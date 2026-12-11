@@ -42,6 +42,8 @@ const ERROR_TEXT: Record<string, string> = {
   account_disabled: 'Dieses Konto ist deaktiviert und kann nicht eingeladen werden.',
   invalid_request: 'Die Anfrage wurde abgelehnt. Bitte prüfen Sie Ihre Angaben.',
   forbidden: 'Dafür fehlt Ihnen das erforderliche Recht.',
+  schuladmin_protected: 'Das Schuladmin-Konto lädt nur der Betreiber auf dem Server neu ein.',
+  schuladmin_required: 'Konten mit der Rolle Admin lädt nur der Schuladmin neu ein.',
   auth_unavailable: 'Der Anmeldedienst ist gerade nicht erreichbar. Es wurde nichts angelegt; bitte versuchen Sie es gleich noch einmal.'
 };
 
