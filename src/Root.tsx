@@ -27,7 +27,7 @@ function Gate({ apiClient, authClient, notice }: { apiClient: AxiosInstance; aut
     <App
       apiClient={apiClient}
       authClient={authClient}
-      initialPortal="account"
+      initialPortal={window.location.hash === '#/betrieb' ? 'operations' : 'account'}
       onReauthenticate={(text) => {
         // Nach der MFA-Einrichtung (Ticket #15): neu anmelden, damit das Token den zweiten Faktor traegt.
         setSessionNotice(text);

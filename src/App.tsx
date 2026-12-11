@@ -14,6 +14,8 @@ import TeachingGroupsPage from './teaching-groups/TeachingGroupsPage';
 import StudentsPage from './students/StudentsPage';
 import TeachingPage from './teaching/TeachingPage';
 import SchoolYearsPage from './school-years/SchoolYearsPage';
+import OutboxPage from './operations/OutboxPage';
+import { useOutbox } from './operations/useOutbox';
 import MfaEnrollmentPage from './auth/MfaEnrollmentPage';
 import { apiClient as defaultApiClient, authClient as defaultAuthClient } from './api/clients';
 import { errorCode } from './api/errors';
@@ -63,6 +65,7 @@ export default function App({
   }, [apiClient]);
 
   // Die API liefert Module und Rechte fertig; hier wird nur nachgeschlagen, nichts ausgewertet.
+  const outbox = useOutbox(apiClient, hasPermission(me, 'operations.view'));
   const shownPortals = visiblePortals(me);
   const portal = shownPortals.find((p) => p.id === active) ?? shownPortals[0];
 
@@ -100,7 +103,15 @@ export default function App({
           </a>
         ))}
       </nav>
-      {portal.id === 'account' ? (
+      {outbox.data?.warning && (
+        <aside className="outbox-warning" role="status" aria-label="Betriebshinweis">
+          <strong>Der Abgleich mit dem Anmeldedienst ist seit mindestens einer Stunde offen.</strong>
+          <Button variant="ghost" onClick={() => setActive('operations')}>Betriebshinweise öffnen</Button>
+        </aside>
+      )}
+      {portal.id === 'operations' ? (
+        <OutboxPage resource={outbox} apiClient={apiClient} />
+      ) : portal.id === 'account' ? (
         <AccountPage me={me} error={meError} apiClient={apiClient} onSessionsRevoked={onReauthenticate} />
       ) : portal.id === 'accounts' ? (
         <AccountsPage apiClient={apiClient} rights={accountViewerRights(me)} />
