@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Card } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { errorCode } from '../api/errors';
 import type { InvitationCardData } from '../invitation/InvitationCards';
@@ -11,6 +10,7 @@ import InvitationForm from './InvitationForm';
 import { choiceName, duplicateCandidates, PERSON_ERROR_TEXT, personBody, type PersonCandidate, type PersonChoice } from './persons';
 import type { AccountViewerRights } from './viewerRights';
 import { appEnv } from '../config/env';
+import { Hint, LoadError, Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -150,8 +150,7 @@ export default function AccountsPage({ apiClient, rights, schoolName = appEnv.ap
   }
 
   return (
-    <main className="content">
-      <h1>Konten</h1>
+    <Page title="Konten" description="Konten und Berechtigungen · nach Zuständigkeit">
       {rights.invite && <InvitationForm apiClient={apiClient} busy={busy} onInvite={invite} />}
       {pending && (
         <DuplicateHint
@@ -165,19 +164,12 @@ export default function AccountsPage({ apiClient, rights, schoolName = appEnv.ap
       {notice && <p role="status">{notice}</p>}
       {card && <InvitationCardPanel card={card} schoolName={schoolName} origin={origin} onClose={() => setCard(null)} />}
       {error && <p role="alert">{error}</p>}
-      <Card>
-        {loadError && (
-          <>
-            <p role="alert">Die Konten konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-          </>
-        )}
-        {!loadError && accounts === null && <p>Konten werden geladen …</p>}
-        {accounts !== null && accounts.length === 0 && !loadError && <p>Es gibt noch keine Konten.</p>}
-        {accounts !== null && accounts.length > 0 && (
-          <AccountList accounts={accounts} rights={rights} busy={busy} onOpen={(account) => setDetailId(account.id)} onReinvite={reinvite} />
-        )}
-      </Card>
-    </main>
+      {loadError && <LoadError message="Die Konten konnten nicht geladen werden." onRetry={() => void load()} />}
+      {!loadError && accounts === null && <Hint>Konten werden geladen …</Hint>}
+      {accounts !== null && accounts.length === 0 && !loadError && <Hint>Es gibt noch keine Konten.</Hint>}
+      {accounts !== null && accounts.length > 0 && (
+        <AccountList accounts={accounts} rights={rights} busy={busy} onOpen={(account) => setDetailId(account.id)} onReinvite={reinvite} />
+      )}
+    </Page>
   );
 }

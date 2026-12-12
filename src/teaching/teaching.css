@@ -1,0 +1,49 @@
+/* Lehrkräfte-Ansichten im Pultwerk-Design (Ticket 117): Frames „Eigene Klasse“ und „Schüler:innen“, Desktop und Mobil.
+ * Jede Zeile ist eine Karte (Titel 14/500, Zusatz 12/400, Pfeil rechts). Die Tabellensemantik bleibt für Screenreader erhalten. */
+.teaching-section { margin-top: var(--pw-space-xl); }
+.teaching-section h2 { margin: 0 0 var(--pw-space-md); }
+.teaching-meta { margin: 0 0 var(--pw-space-lg); color: var(--pw-color-text-muted); font-size: var(--pw-font-size-md); }
+
+.row-cards, .row-cards tbody, .row-cards tr, .row-cards th, .row-cards td { display: block; }
+.row-cards { width: 100%; }
+.row-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.row-cards tbody { display: grid; gap: 9px; }
+.row-cards tr {
+  position: relative; display: flex; flex-wrap: wrap; align-content: center; gap: var(--pw-space-xs) 0;
+  min-height: 72px; padding: var(--pw-space-md) var(--pw-space-lg);
+  background: var(--pw-color-surface); border: 1px solid var(--pw-color-border); border-radius: var(--pw-radius-lg);
+}
+.row-cards tr.row-card--action { padding-right: 44px; }
+.row-cards tr.row-card--action:hover { border-color: var(--pw-color-primary); }
+.row-cards th, .row-cards td { padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.row-cards th { flex: 0 0 100%; font-size: var(--pw-font-size-base); font-weight: var(--pw-font-weight-medium); color: var(--pw-color-text); }
+.row-cards td { font-size: var(--pw-font-size-sm); color: var(--pw-color-text-muted); }
+.row-cards td + td:not(.row-action)::before { content: '·'; margin: 0 6px; }
+.row-cards td.row-action { width: 0; }
+
+/* Der Pfeil öffnet die Zeile; seine Klickfläche deckt die ganze Karte ab. */
+.row-open { position: absolute; inset: 0; width: 100%; padding: 0; background: none; border: 0; border-radius: var(--pw-radius-lg); font: inherit; color: var(--pw-color-primary); cursor: pointer; }
+.row-open:focus-visible { outline: 2px solid var(--pw-color-focus); outline-offset: 2px; }
+.row-open__chevron { position: absolute; top: 50%; right: var(--pw-space-lg); transform: translateY(-50%); font-size: 20px; font-weight: var(--pw-font-weight-medium); line-height: 1; }
+
+.row-card-empty {
+  margin: 0; padding: var(--pw-space-lg); color: var(--pw-color-text-muted);
+  background: var(--pw-color-surface); border: 1px solid var(--pw-color-border); border-radius: var(--pw-radius-lg);
+}
+
+/* „‹ Zurück“ wie im Frame „Schülerprofil“: helle Primärfläche. */
+.back-button {
+  display: inline-flex; align-items: center; gap: var(--pw-space-xs); min-height: 41px; min-width: min(240px, 100%);
+  margin-bottom: var(--pw-space-lg); padding: 10px; border: 0; border-radius: var(--pw-radius-md);
+  background: var(--pw-color-primary-soft); color: var(--pw-color-primary); font: inherit; font-size: var(--pw-font-size-md); cursor: pointer;
+}
+.back-button:hover { text-decoration: underline; }
+
+@media (max-width: 767px) {
+  .row-cards tr { padding-inline: var(--pw-space-md); }
+  .row-cards tr.row-card--action { padding-right: 40px; }
+  .row-open__chevron { right: var(--pw-space-md); }
+  /* Schmal: jede Angabe eine eigene Zeile statt eines umbrochenen Trenners. */
+  .row-cards td:not(.row-action) { flex: 0 0 100%; }
+  .row-cards td + td:not(.row-action)::before { content: none; }
+}

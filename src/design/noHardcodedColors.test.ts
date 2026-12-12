@@ -33,7 +33,8 @@ describe('Farben nur ueber Tokens', () => {
         readFileSync(join(SRC, path), 'utf8')
           .split(/\r?\n/)
           .map((line, index) => ({ path, line: index + 1, text: line }))
-          .filter(({ text }) => COLOR_LITERAL.test(text)),
+          // Kommentare nennen Tickets wie „#121“; das ist keine Farbe.
+          .filter(({ text }) => !/^\s*(\*|\/\*|\/\/)/.test(text) && COLOR_LITERAL.test(text)),
       )
       .map(({ path, line, text }) => `${path}:${line}: ${text.trim()}`);
     expect(offenders).toEqual([]);

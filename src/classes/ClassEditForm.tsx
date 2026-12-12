@@ -29,7 +29,7 @@ export default function ClassEditForm({ schoolClass, busy, onSubmit, onCancel }:
   };
 
   return (
-    <Card>
+    <Card className="pw-card">
       <form aria-label="Klasse bearbeiten" onSubmit={submit}>
         <h2>Klasse {schoolClass.name} bearbeiten</h2>
         <FormField label="Klassenstufe" htmlFor="class-edit-grade-level">

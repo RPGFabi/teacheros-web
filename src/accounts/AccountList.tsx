@@ -1,4 +1,4 @@
-import { Button } from '@hoelzle/react-ui';
+import { Button, DataTable, type DataTableColumn } from '@hoelzle/react-ui';
 import { SYNC_PENDING_LABEL, statusLabel } from '../account/status';
 import { formatDate } from '../shared';
 import { personName, type PersonRef } from './persons';
@@ -32,62 +32,57 @@ interface Props {
 /** Die Kontenliste (Ticket #26): je Konto der Name seiner Person (Ticket #99; „–“ beim Schuladmin), Status und, je nach Rechten, „Rollen und Rechte“ und „Erneut einladen“. */
 export default function AccountList({ accounts, rights, busy, onOpen, onReinvite }: Props) {
   const hasActions = rights.invite || rights.viewAccess;
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">E-Mail</th>
-          <th scope="col">Anmeldename</th>
-          <th scope="col">Status</th>
-          <th scope="col">Eingeladen am</th>
-          {hasActions && <th scope="col">Aktion</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {accounts.map((account) => (
-          <tr key={account.id}>
-            <td>{personName(account.person)}</td>
-            <td>{account.email ?? '–'}</td>
-            <td>{account.login_name}</td>
-            <td>
-              {statusLabel(account.status, account.inactive_since)}
-              {account.login_sync_pending && (
-                <>
-                  {' '}
-                  <small title="Die Deaktivierung ist dem Anmeldedienst noch nicht gemeldet.">{SYNC_PENDING_LABEL}</small>
-                </>
-              )}
-              {account.password_reset_pending && (
-                <>
-                  {' '}
-                  <small title="Der Passwort-Reset ist vom Anmeldedienst nicht bestätigt; der Zugang bleibt gesperrt.">Reset unvollständig</small>
-                </>
-              )}
-            </td>
-            <td>{formatDate(account.invited_at)}</td>
-            {hasActions && (
-              <td>
-                {rights.viewAccess && (
-                  <Button variant="secondary" aria-label={`Rollen und Rechte: ${account.email ?? account.login_name}`} onClick={() => onOpen(account)}>
-                    Rollen und Rechte
-                  </Button>
-                )}{' '}
-                {rights.invite && account.status === 'invited' && (
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    aria-label={`Erneut einladen: ${account.email ?? account.login_name}`}
-                    onClick={() => onReinvite(account)}
-                  >
-                    Erneut einladen
-                  </Button>
-                )}
-              </td>
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  const columns: DataTableColumn<AccountRow>[] = [
+    { key: 'name', header: 'Name', cell: (account) => personName(account.person) },
+    { key: 'email', header: 'E-Mail', cell: (account) => account.email ?? '–' },
+    { key: 'login', header: 'Anmeldename', cell: (account) => account.login_name },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (account) => (
+        <>
+          {statusLabel(account.status, account.inactive_since)}
+          {account.login_sync_pending && (
+            <>
+              {' '}
+              <small title="Die Deaktivierung ist dem Anmeldedienst noch nicht gemeldet.">{SYNC_PENDING_LABEL}</small>
+            </>
+          )}
+          {account.password_reset_pending && (
+            <>
+              {' '}
+              <small title="Der Passwort-Reset ist vom Anmeldedienst nicht bestätigt; der Zugang bleibt gesperrt.">Reset unvollständig</small>
+            </>
+          )}
+        </>
+      )
+    },
+    { key: 'invited', header: 'Eingeladen am', cell: (account) => formatDate(account.invited_at) }
+  ];
+  if (hasActions) {
+    columns.push({
+      key: 'actions',
+      header: 'Aktion',
+      cell: (account) => (
+        <span className="pw-actions">
+          {rights.viewAccess && (
+            <Button variant="secondary" aria-label={`Rollen und Rechte: ${account.email ?? account.login_name}`} onClick={() => onOpen(account)}>
+              Rollen und Rechte
+            </Button>
+          )}
+          {rights.invite && account.status === 'invited' && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              aria-label={`Erneut einladen: ${account.email ?? account.login_name}`}
+              onClick={() => onReinvite(account)}
+            >
+              Erneut einladen
+            </Button>
+          )}
+        </span>
+      )
+    });
+  }
+  return <DataTable className="pw-table" caption="Liste der Konten" hideCaption columns={columns} rows={accounts} getRowKey={(account) => account.id} />;
 }

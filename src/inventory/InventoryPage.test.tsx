@@ -63,6 +63,9 @@ describe('Inventar-Portal: Aufbau', () => {
     const nav = await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' });
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Einzelstücke', 'Bestände', 'Lagerorte', 'Inventarbereiche', 'Entnahme', 'Mindestbestand', 'Schäden', 'QR-Codes']);
     expect(within(nav).getByRole('button', { name: 'Einzelstücke' })).toHaveAttribute('aria-current', 'page');
+    // Inventar und Einkauf sind ein Modul (Ticket #121): die Abschnitte stehen in der Gruppe „Inventar“, ohne Einkaufsabschnitte gibt es keine Gruppe „Einkauf“.
+    expect(screen.getByRole('heading', { level: 1, name: 'Inventar und Einkauf' })).toBeInTheDocument();
+    expect(within(nav).getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual(['Inventar']);
     expect(await screen.findByRole('rowheader', { name: '10000007' })).toBeInTheDocument();
     expect(calls.some((c) => c.url === '/api/inventory/areas')).toBe(true);
   });

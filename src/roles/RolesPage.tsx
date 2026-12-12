@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { Button, Card, ConfirmDialog } from '@hoelzle/react-ui';
+import { Button, ConfirmDialog, DataTable } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import RoleForm, { type RolePayload } from './RoleForm';
 import { blockedReason, describeRoleFailure, permissionName, protectionLabel, roleAction, type CatalogEntry, type CreateAction, type RoleRow, type RolesResponse } from './roles';
+import { Hint, LoadError, Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -104,9 +105,10 @@ export default function RolesPage({ apiClient }: Props) {
   };
 
   return (
-    <main className="content">
-      <h1>Rollen</h1>
-      <p>
+    <Page
+      title="Rollen"
+      description="Rollen und ihre Rechte · Schutz und MFA-Vorgabe je Rolle"
+      actions={
         <Button
           disabled={createReason !== null || busy}
           aria-describedby={createReason === null ? undefined : manageReasonId}
@@ -114,7 +116,8 @@ export default function RolesPage({ apiClient }: Props) {
         >
           Rolle anlegen
         </Button>
-      </p>
+      }
+    >
       {createReason !== null && (
         <p id={manageReasonId}>
           <small>{createReason}</small>
@@ -143,67 +146,68 @@ export default function RolesPage({ apiClient }: Props) {
         onConfirm={() => deleting && void remove(deleting)}
         onCancel={() => setDeleting(null)}
       />
-      <Card>
-        {loadError && (
-          <>
-            <p role="alert">Die Rollen konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-          </>
+      {loadError && (
+          <LoadError message="Die Rollen konnten nicht geladen werden." onRetry={() => void load()} />
         )}
-        {!loadError && roles === null && <p>Rollen werden geladen …</p>}
-        {!loadError && roles !== null && roles.length === 0 && <p>Es gibt noch keine Rollen.</p>}
+        {!loadError && roles === null && <Hint>Rollen werden geladen …</Hint>}
+        {!loadError && roles !== null && roles.length === 0 && <Hint>Es gibt noch keine Rollen.</Hint>}
         {!loadError && roles !== null && roles.length > 0 && (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Rolle</th>
-                <th scope="col">Art</th>
-                <th scope="col">Erfordert MFA</th>
-                <th scope="col">Konten</th>
-                <th scope="col">Rechte</th>
-                <th scope="col">Aktionen</th>
-              </tr>
-            </thead>
-            <tbody>
-              {roles.map((role) => (
-                <tr key={role.id}>
-                  <th scope="row">
+          <DataTable
+            className="pw-table"
+            caption="Liste der Rollen"
+            hideCaption
+            rows={roles}
+            getRowKey={(role) => role.id}
+            columns={[
+              {
+                key: 'name',
+                header: 'Rolle',
+                rowHeader: true,
+                label: '',
+                cell: (role) => (
+                  <>
                     {role.name}
-                    {role.description && <small style={{ display: 'block', fontWeight: 'normal' }}>{role.description}</small>}
-                  </th>
-                  <td>{protectionLabel(role.protection)}</td>
-                  <td>{role.requires_mfa ? 'Ja' : 'Nein'}</td>
-                  <td>{role.account_count}</td>
-                  <td>
-                    {role.all_permissions ? (
-                      'Alle Rechte'
-                    ) : role.permissions.length === 0 ? (
-                      'Keine Rechte'
-                    ) : (
-                      <ul>
-                        {role.permissions.map((key) => (
-                          <li key={key}>{permissionName(catalog, key)}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </td>
-                  <td>
-                    <RoleActions
-                      role={role}
-                      busy={busy}
-                      editReason={blockedReason(roleAction(role, 'edit'))}
-                      deleteReason={blockedReason(roleAction(role, 'delete'))}
-                      onEdit={() => startEditor(role)}
-                      onDelete={() => setDeleting(role)}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    {role.description && <small className="pw-cell-note">{role.description}</small>}
+                  </>
+                )
+              },
+              { key: 'protection', header: 'Art', cell: (role) => protectionLabel(role.protection) },
+              { key: 'mfa', header: 'Erfordert MFA', cell: (role) => (role.requires_mfa ? 'Ja' : 'Nein') },
+              { key: 'accounts', header: 'Konten', cell: (role) => role.account_count },
+              {
+                key: 'permissions',
+                header: 'Rechte',
+                cell: (role) =>
+                  role.all_permissions ? (
+                    'Alle Rechte'
+                  ) : role.permissions.length === 0 ? (
+                    'Keine Rechte'
+                  ) : (
+                    <ul>
+                      {role.permissions.map((key) => (
+                        <li key={key}>{permissionName(catalog, key)}</li>
+                      ))}
+                    </ul>
+                  )
+              },
+              {
+                key: 'actions',
+                header: 'Aktionen',
+                cell: (role) => (
+                  <RoleActions
+                    role={role}
+                    busy={busy}
+                    editReason={blockedReason(roleAction(role, 'edit'))}
+                    deleteReason={blockedReason(roleAction(role, 'delete'))}
+                    onEdit={() => startEditor(role)}
+                    onDelete={() => setDeleting(role)}
+                  />
+                )
+              }
+            ]}
+          />
         )}
-      </Card>
-    </main>
+    </Page>
   );
 }
 
@@ -223,7 +227,7 @@ interface ActionsProps {
 function RoleActions({ role, busy, editReason, deleteReason, onEdit, onDelete }: ActionsProps) {
   const id = useId();
   return (
-    <>
+    <span className="pw-actions">
       <Button
         variant="secondary"
         disabled={busy || editReason !== null}
@@ -232,7 +236,7 @@ function RoleActions({ role, busy, editReason, deleteReason, onEdit, onDelete }:
         onClick={onEdit}
       >
         Bearbeiten
-      </Button>{' '}
+      </Button>
       <Button
         variant="secondary"
         disabled={busy || deleteReason !== null}
@@ -243,11 +247,11 @@ function RoleActions({ role, busy, editReason, deleteReason, onEdit, onDelete }:
         Löschen
       </Button>
       {editReason && (
-        <small id={`${id}-edit`} style={{ display: 'block' }}>{editReason}</small>
+        <small id={`${id}-edit`} className="pw-cell-note">{editReason}</small>
       )}
       {deleteReason && (
-        <small id={`${id}-delete`} style={{ display: 'block' }}>{deleteReason}</small>
+        <small id={`${id}-delete`} className="pw-cell-note">{deleteReason}</small>
       )}
-    </>
+    </span>
   );
 }

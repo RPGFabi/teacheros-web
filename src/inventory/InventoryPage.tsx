@@ -6,7 +6,7 @@ import InventoryLinkView from './InventoryLinkView';
 import { inventorySections } from './inventorySections';
 import type { AreasResponse } from './inventory';
 import type { InventoryLink } from './qr';
-import type { InventoryContext } from './sections';
+import { groupSections, type InventoryContext } from './sections';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -21,7 +21,7 @@ interface Props {
 }
 
 /**
- * Portal „Inventar“ (Ticket #86, Source of Truth 17.17): lädt die Inventarbereiche, die das Konto sehen darf (die Verwaltung:
+ * Portal „Inventar und Einkauf“ (Ticket 86, 121, Source of Truth 17.17 und 17.19): lädt die Inventarbereiche, die das Konto sehen darf (die Verwaltung:
  * alle), und zeigt die Abschnitte aus {@link inventorySections} als Navigation. Was ein Konto in einem Bereich darf, steht je
  * Bereich in `access`; entschieden wird es in der API, hier wird nur danach ausgeblendet.
  */
@@ -33,7 +33,7 @@ export default function InventoryPage({ apiClient, canManage, canView, link = nu
   if (loadError) {
     return (
       <main className="content">
-        <h1>Inventar</h1>
+        <h1>Inventar und Einkauf</h1>
         <p role="alert">Die Inventarbereiche konnten nicht geladen werden.</p>
         <Button variant="secondary" onClick={() => void reload()}>Erneut laden</Button>
       </main>
@@ -42,7 +42,7 @@ export default function InventoryPage({ apiClient, canManage, canView, link = nu
   if (data === null) {
     return (
       <main className="content">
-        <h1>Inventar</h1>
+        <h1>Inventar und Einkauf</h1>
         <p>Inventarbereiche werden geladen …</p>
       </main>
     );
@@ -58,7 +58,7 @@ export default function InventoryPage({ apiClient, canManage, canView, link = nu
 
   return (
     <main className="content">
-      <h1>Inventar</h1>
+      <h1>Inventar und Einkauf</h1>
       {withoutArea && !hasOpenBooks && (
         <Card>
           <p>Sie sehen derzeit keinen Inventarbereich. Die Schulverwaltung richtet Bereiche ein und legt fest, wer sie sieht.</p>
@@ -66,10 +66,14 @@ export default function InventoryPage({ apiClient, canManage, canView, link = nu
       )}
       {link && <InventoryLinkView apiClient={apiClient} areas={areas} link={link} onDone={onLinkDone} />}
       <nav aria-label="Inventar-Abschnitte">
-        {sections.map((s) => (
-          <Button key={s.id} variant={s.id === active?.id ? 'primary' : 'secondary'} aria-current={s.id === active?.id ? 'page' : undefined} onClick={() => setActiveId(s.id)}>
-            {s.label}
-          </Button>
+        {groupSections(sections).map((group) => (
+          <div key={group.id} role="group" aria-label={group.label}>
+            {group.sections.map((s) => (
+              <Button key={s.id} variant={s.id === active?.id ? 'primary' : 'secondary'} aria-current={s.id === active?.id ? 'page' : undefined} onClick={() => setActiveId(s.id)}>
+                {s.label}
+              </Button>
+            ))}
+          </div>
         ))}
       </nav>
       {active && <section aria-label={active.label}>{active.render(context)}</section>}

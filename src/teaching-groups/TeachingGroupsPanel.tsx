@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
-import { Button, Card, Checkbox, Chip, ConfirmDialog } from '@hoelzle/react-ui';
+import { Button, Checkbox, Chip, ConfirmDialog, DataTable, type DataTableColumn } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { useResource } from '../shared/useResource';
 import TeachingGroupEditForm from './TeachingGroupEditForm';
 import TeachingGroupForm from './TeachingGroupForm';
 import { classNames, describeTeachingGroupFailure, type TeachingGroup, type TeachingGroupAction } from './teachingGroups';
+import { Hint, LoadError } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -56,6 +57,61 @@ export default function TeachingGroupsPanel({ apiClient, schoolYear, canManage, 
     }
   };
 
+  const columns: DataTableColumn<TeachingGroup>[] = [
+    {
+      key: 'name',
+      header: 'Fachgruppe',
+      rowHeader: true,
+      label: '',
+      cell: (g) => (
+        <>
+          {g.name}
+          {g.archived && (
+            <>
+              {' '}
+              <Chip variant="neutral">Archiviert</Chip>
+            </>
+          )}
+        </>
+      )
+    },
+    { key: 'subject', header: 'Fach', cell: (g) => g.subject.code },
+    { key: 'classes', header: 'Klassen', cell: (g) => classNames(g.classes) },
+    {
+      key: 'actions',
+      header: 'Aktionen',
+      cell: (g) => (
+        <span className="pw-actions">
+          <Button variant="secondary" aria-label={`Details: ${g.name}`} onClick={() => onOpen(g.id)}>Details</Button>
+          {canManage && !g.archived && (
+            <>
+              <Button variant="secondary" disabled={busy} aria-label={`Bearbeiten: ${g.name}`} onClick={() => setEditing(g)}>Bearbeiten</Button>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                aria-label={`Archivieren: ${g.name}`}
+                onClick={() => void act('archive', g, 'archive', `Fachgruppe ${g.name} archiviert.`)}
+              >
+                Archivieren
+              </Button>
+            </>
+          )}
+          {canManage && g.archived && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              aria-label={`Wiederherstellen: ${g.name}`}
+              onClick={() => void act('restore', g, 'restore', `Fachgruppe ${g.name} wiederhergestellt.`)}
+            >
+              Wiederherstellen
+            </Button>
+          )}
+          {canManage && <Button variant="secondary" disabled={busy} aria-label={`Löschen: ${g.name}`} onClick={() => setDeleting(g)}>Löschen</Button>}
+        </span>
+      )
+    }
+  ];
+
   return (
     <>
       {canManage && editing && !editing.archived && (
@@ -80,80 +136,15 @@ export default function TeachingGroupsPanel({ apiClient, schoolYear, canManage, 
         onConfirm={() => deleting && void remove(deleting)}
         onCancel={() => setDeleting(null)}
       />
-      <Card>
+      <div className="pw-list">
         <Checkbox label="Archivierte anzeigen" checked={showArchived} onChange={() => setShowArchived((value) => !value)} />
-        {loadError && (
-          <>
-            <p role="alert">Die Fachgruppen konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-          </>
-        )}
-        {!loadError && groups === null && <p>Fachgruppen werden geladen …</p>}
-        {!loadError && groups !== null && groups.length === 0 && <p>In diesem Schuljahr gibt es noch keine Fachgruppe.</p>}
+        {loadError && <LoadError message="Die Fachgruppen konnten nicht geladen werden." onRetry={() => void load()} />}
+        {!loadError && groups === null && <Hint>Fachgruppen werden geladen …</Hint>}
+        {!loadError && groups !== null && groups.length === 0 && <Hint>In diesem Schuljahr gibt es noch keine Fachgruppe.</Hint>}
         {!loadError && groups !== null && groups.length > 0 && (
-          <table className="responsive-table">
-            <thead>
-              <tr>
-                <th scope="col">Fachgruppe</th>
-                <th scope="col">Fach</th>
-                <th scope="col">Klassen</th>
-                <th scope="col">Aktionen</th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((g) => (
-                <tr key={g.id}>
-                  <th scope="row">
-                    {g.name}
-                    {g.archived && (
-                      <>
-                        {' '}
-                        <Chip variant="neutral">Archiviert</Chip>
-                      </>
-                    )}
-                  </th>
-                  <td data-label="Fach">{g.subject.code}</td>
-                  <td data-label="Klassen">{classNames(g.classes)}</td>
-                  <td data-label="Aktionen">
-                    <Button variant="secondary" aria-label={`Details: ${g.name}`} onClick={() => onOpen(g.id)}>Details</Button>
-                    {canManage && (
-                      <>
-                        {' '}
-                        {!g.archived && (
-                          <>
-                            <Button variant="secondary" disabled={busy} aria-label={`Bearbeiten: ${g.name}`} onClick={() => setEditing(g)}>Bearbeiten</Button>{' '}
-                            <Button
-                              variant="secondary"
-                              disabled={busy}
-                              aria-label={`Archivieren: ${g.name}`}
-                              onClick={() => void act('archive', g, 'archive', `Fachgruppe ${g.name} archiviert.`)}
-                            >
-                              Archivieren
-                            </Button>{' '}
-                          </>
-                        )}
-                        {g.archived && (
-                          <>
-                            <Button
-                              variant="secondary"
-                              disabled={busy}
-                              aria-label={`Wiederherstellen: ${g.name}`}
-                              onClick={() => void act('restore', g, 'restore', `Fachgruppe ${g.name} wiederhergestellt.`)}
-                            >
-                              Wiederherstellen
-                            </Button>{' '}
-                          </>
-                        )}
-                        <Button variant="secondary" disabled={busy} aria-label={`Löschen: ${g.name}`} onClick={() => setDeleting(g)}>Löschen</Button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable className="pw-table" caption={`Fachgruppen im Schuljahr ${schoolYear.name}`} hideCaption columns={columns} rows={groups} getRowKey={(g) => g.id} />
         )}
-      </Card>
+      </div>
     </>
   );
 }

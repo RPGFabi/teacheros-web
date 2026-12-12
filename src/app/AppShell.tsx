@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 're
 import { Button, ThemeSwitch } from '@hoelzle/react-ui';
 import type { Me } from '../account/AccountPage';
 import type { Portal } from './routes';
-import { followNavigation, navigationFor, workspaceLabel, type AppPage, type WorkspaceId } from './navigation';
+import { followNavigation, navigationFor, relatedFor, workspaceLabel, type AppPage, type WorkspaceId } from './navigation';
 import './shell.css';
 
 interface Props {
@@ -23,6 +23,7 @@ export default function AppShell({ children, me, page, workspace, portals, onNav
   const contentRef = useRef<HTMLDivElement>(null);
   const previousPage = useRef(page);
   const { primary, more } = navigationFor(portals, workspace);
+  const related = relatedFor(page, portals);
   const workspaces = portals.filter((p) => p.id === 'teacher' || p.id === 'admin');
   const person = me?.account.person;
   const name = person ? `${person.first_name} ${person.last_name}` : workspaceLabel(workspace);
@@ -109,6 +110,9 @@ export default function AppShell({ children, me, page, workspace, portals, onNav
       <div className="shell-body">
         <p className="breadcrumb" aria-label="Aktueller Bereich">Pultwerk <span aria-hidden="true">/</span> {title}</p>
         <div id="app-content" className="shell-content" tabIndex={-1} ref={contentRef}>{children}</div>
+        {related.length > 0 && <nav className="pw-related" aria-label="Verwandte Bereiche">
+          {related.map((p) => <a key={p.id} href={p.path} onClick={(event) => navigate(event, p.id)}>{p.label}</a>)}
+        </nav>}
       </div>
     </div>
   );

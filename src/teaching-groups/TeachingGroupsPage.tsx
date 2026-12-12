@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
-import { Button, Card, FormField, Select } from '@hoelzle/react-ui';
+import { Card, FormField, Select } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { defaultSchoolYear, statusLabel, type SchoolYear } from '../shared/schoolYear';
 import { useResource } from '../shared/useResource';
 import TeachingGroupDetail from './TeachingGroupDetail';
 import TeachingGroupsPanel from './TeachingGroupsPanel';
+import { Hint, LoadError, Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -41,23 +42,19 @@ export default function TeachingGroupsPage({ apiClient, canManage, canManageAssi
   }
 
   return (
-    <main className="content">
-      <h1>Fachgruppen</h1>
+    <Page title="Fachgruppen" description="Fachgruppen je Schuljahr · Fach, Klassen und Lehrkräfte">
       {loadError && (
-        <Card>
-          <p role="alert">Die Schuljahre konnten nicht geladen werden.</p>
-          <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-        </Card>
+        <LoadError message="Die Schuljahre konnten nicht geladen werden." onRetry={() => void load()} />
       )}
-      {!loadError && years === null && <p>Schuljahre werden geladen …</p>}
+      {!loadError && years === null && <Hint>Schuljahre werden geladen …</Hint>}
       {!loadError && years !== null && years.length === 0 && (
-        <Card>
+        <Card className="pw-card">
           <p>Es gibt noch kein Schuljahr. Fachgruppen gehören zu einem Schuljahr und lassen sich erst anlegen, wenn es eines gibt.</p>
         </Card>
       )}
       {!loadError && years !== null && years.length > 0 && (
         <>
-          <Card>
+          <Card className="pw-card">
             <FormField label="Schuljahr" htmlFor="teaching-groups-school-year">
               <Select
                 id="teaching-groups-school-year"
@@ -71,6 +68,6 @@ export default function TeachingGroupsPage({ apiClient, canManage, canManageAssi
           {selected && <TeachingGroupsPanel key={selected.id} apiClient={apiClient} schoolYear={selected} canManage={canManage} onOpen={setOpenGroupId} />}
         </>
       )}
-    </main>
+    </Page>
   );
 }

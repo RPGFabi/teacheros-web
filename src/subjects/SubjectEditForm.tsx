@@ -28,7 +28,7 @@ export default function SubjectEditForm({ subject, busy, onSubmit, onCancel }: P
   };
 
   return (
-    <Card>
+    <Card className="pw-card">
       <form aria-label="Fach bearbeiten" onSubmit={submit}>
         <h2>Fach {subject.code} bearbeiten</h2>
         <FormField label="Bezeichnung" htmlFor="subject-edit-name">

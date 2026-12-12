@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button, Card, FormField, TextInput } from '@hoelzle/react-ui';
 import { useAuth } from '@hoelzle/react-auth';
 import { loginLockNotice } from './lockNotice';
+import AuthFrame from './AuthFrame';
 
 interface Challenge {
   token: string;
@@ -45,10 +46,9 @@ export default function LoginPage({ notice }: { notice?: string }) {
   };
 
   return (
-    <main className="content login">
-      <h1>Anmelden</h1>
+    <AuthFrame title="Anmelden" description="Mit Ihrem Pultwerk-Konto der Schule.">
       {notice && <p role="status">{notice}</p>}
-      <Card>
+      <Card className="pw-card">
         {challenge ? (
           <form onSubmit={submitCode}>
             <p>Bitte geben Sie den Code aus Ihrer Authenticator-App ein.</p>
@@ -71,6 +71,6 @@ export default function LoginPage({ notice }: { notice?: string }) {
           </form>
         )}
       </Card>
-    </main>
+    </AuthFrame>
   );
 }

@@ -18,15 +18,35 @@ export interface InventoryContext {
 }
 
 /**
- * Ein Abschnitt des Inventar-Portals (Ticket #86). Die Abschnitte stehen in `inventorySections.tsx`; ein neuer Abschnitt ändert
- * das Portal (`InventoryPage`) nicht.
+ * Inventar und Einkauf sind ein gemeinsames Modul `inventory` (Source of Truth 17.19, Ticket 121). Die Abschnitte des Portals
+ * gehören zu einer dieser Gruppen; die Navigation zeigt sie in dieser Reihenfolge, Gruppen ohne sichtbaren Abschnitt entfallen.
+ */
+export const sectionGroups = [
+  { id: 'inventory', label: 'Inventar' },
+  { id: 'purchasing', label: 'Einkauf' }
+] as const;
+
+export type SectionGroupId = (typeof sectionGroups)[number]['id'];
+
+/**
+ * Ein Abschnitt des Portals Inventar und Einkauf (Ticket 86, 121). Die Abschnitte stehen in `inventorySections.tsx`; ein neuer
+ * Abschnitt ändert das Portal (`InventoryPage`) nicht.
  */
 export interface InventorySection {
   id: string;
   label: string;
+  /** Teil des Moduls, zu dem der Abschnitt gehört: Inventar oder Einkauf. */
+  group: SectionGroupId;
   /** Der Abschnitt braucht keinen sichtbaren Bereich und erscheint auch dann, wenn das Konto keinen sieht. */
   standalone?: boolean;
   /** Ohne Angabe sichtbar; sonst entscheidet die Funktion (z. B. nach Recht oder Bereichsart). */
   visible?: (context: InventoryContext) => boolean;
   render: (context: InventoryContext) => ReactNode;
+}
+
+/** Die Abschnitte nach Gruppen, in der Reihenfolge von {@link sectionGroups}; leere Gruppen entfallen, die Reihenfolge je Gruppe bleibt. */
+export function groupSections(sections: InventorySection[]): { id: SectionGroupId; label: string; sections: InventorySection[] }[] {
+  return sectionGroups
+    .map((g) => ({ id: g.id, label: g.label, sections: sections.filter((s) => s.group === g.id) }))
+    .filter((g) => g.sections.length > 0);
 }

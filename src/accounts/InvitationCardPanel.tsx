@@ -20,7 +20,7 @@ export default function InvitationCardPanel({ card, schoolName, origin, onClose 
   const text = TEXT[card.kind ?? 'invitation'];
   return (
     <section className="invitation-print" aria-label={text.title}>
-      <Card>
+      <Card className="pw-card">
         <h2 className="screen-only">{text.title}</h2>
         <p className="screen-only">
           {text.what} wird nur jetzt angezeigt und nirgends gespeichert. Drucken Sie die Karte aus, bevor Sie sie schließen.

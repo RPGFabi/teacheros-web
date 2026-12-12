@@ -7,6 +7,7 @@ import SchoolYearDetail from './SchoolYearDetail';
 import SchoolYearForm from './SchoolYearForm';
 import SchoolYearList from './SchoolYearList';
 import { describeSchoolYearFailure, type SchoolYearAction } from './schoolYears';
+import { Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -74,15 +75,14 @@ export default function SchoolYearsPage({ apiClient, canManage, canViewClasses =
   }
 
   return (
-    <main className="content">
-      <h1>Schuljahre</h1>
+    <Page title="Schuljahre" description="Schuljahre der Schulinstanz · Beginn, Ende und Status">
       {canManage && (
-        <Card>
+        <Card className="pw-card">
           <SchoolYearForm label="Schuljahr anlegen" submitText="Anlegen" busy={busy} clearOnSuccess onSubmit={create} />
         </Card>
       )}
       {canManage && editing && (
-        <Card>
+        <Card className="pw-card">
           <SchoolYearForm
             key={editing.id}
             label="Schuljahr bearbeiten"
@@ -116,6 +116,6 @@ export default function SchoolYearsPage({ apiClient, canManage, canViewClasses =
         onEdit={startEditing}
         onDelete={setDeleting}
       />
-    </main>
+    </Page>
   );
 }
