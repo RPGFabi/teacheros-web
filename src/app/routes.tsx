@@ -2,7 +2,7 @@ import type { Me } from '../account/AccountPage';
 import { ADMINISTRATION_PERMISSIONS, hasPermission } from '../account/permissions';
 import { isModuleActive, type ModuleId } from './modules';
 
-export type PortalId = 'teacher' | 'teaching' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'students' | 'inventory' | 'account';
+export type PortalId = 'operations' | 'teacher' | 'teaching' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'students' | 'inventory' | 'account';
 
 export interface Portal {
   id: PortalId;
@@ -32,6 +32,10 @@ export function visiblePortals(me: Me | null, list: Portal[] = portals): Portal[
 
 // Portale laut Source of Truth 17.11. Dazu kommt "Mein Konto" fuer jedes angemeldete Konto.
 export const portals: Portal[] = [
+  {
+    id: 'operations', label: 'Betriebshinweise', path: '#/betrieb',
+    description: 'Offene Abgleiche mit dem Anmeldedienst.', requires: 'operations.view'
+  },
   {
     id: 'teacher',
     label: 'Lehrkräfteportal',

@@ -41,7 +41,7 @@ function Gate({
       apiClient={apiClient}
       authClient={authClient}
       // Ein gescannter QR-Code des Inventars (Ticket #87) landet nach der Anmeldung direkt im Inventar.
-      initialPortal={inventoryLink ? 'inventory' : 'account'}
+      initialPortal={inventoryLink ? 'inventory' : window.location.hash === '#/betrieb' ? 'operations' : 'account'}
       inventoryLink={inventoryLink}
       onInventoryLinkDone={onInventoryLinkDone}
       onReauthenticate={(text) => {
