@@ -1,10 +1,16 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { AuthProvider } from '@hoelzle/react-auth';
+import type { ReactNode } from 'react';
+import { DesignProvider } from '../design/DesignProvider';
+import { act, render as baseRender, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import Root from '../Root';
 import { fakeClient } from '../test/fakeHttp';
 import type { OutboxStatus } from './useOutbox';
+
+const testAuth = fakeClient({ 'POST /refresh': { status: 401 } }).client;
+const render = (ui: ReactNode) => baseRender(<AuthProvider authClient={testAuth} apiClients={[]}>{ui}</AuthProvider>, { wrapper: DesignProvider });
 
 const pending: OutboxStatus = {
   warning: true,
@@ -123,6 +129,6 @@ describe('Betriebshinweise (#39)', () => {
     render(<App apiClient={client} initialPortal="operations" />);
     await screen.findByText(/Sammelwarnung konnte nicht per E-Mail/);
     expect(screen.getByText(/automatische Abgleich wurde nicht erfolgreich beendet/)).toBeInTheDocument();
-    expect(within(screen.getByRole('navigation')).getByRole('link', { name: 'Betriebshinweise' })).toHaveAttribute('aria-current', 'page');
+    expect(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('link', { name: 'Mehr' })).toHaveAttribute('aria-current', 'page');
   });
 });

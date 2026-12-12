@@ -1,32 +1,51 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { AuthProvider } from '@hoelzle/react-auth';
+import type { ReactNode } from 'react';
+import { DesignProvider } from './design/DesignProvider';
+import { render as baseRender, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import App from './App';
 import { fakeClient } from './test/fakeHttp';
 import { createBlock } from './test/roleFixtures';
 
+const testAuth = fakeClient({ 'POST /refresh': { status: 401 } }).client;
+const render = (ui: ReactNode) => baseRender(<AuthProvider authClient={testAuth} apiClients={[]}>{ui}</AuthProvider>, { wrapper: DesignProvider });
+
+async function portalLink(name: string) {
+  await waitFor(() => expect(screen.queryByText('Kontodaten werden geladen …')).not.toBeInTheDocument());
+  const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+  const primary = within(nav).queryByRole('link', { name });
+  if (primary) return primary;
+  if (!screen.queryByRole('navigation', { name: 'Weitere Bereiche' })) {
+    await userEvent.click(within(nav).getByRole('link', { name: 'Mehr' }));
+  }
+  return within(screen.getByRole('navigation', { name: 'Weitere Bereiche' })).findByRole('link', { name });
+}
+
 describe('App-Schale', () => {
-  it('zeigt Navigation fuer Lehrkraefte- und Verwaltungsportal mit neutralem Produktnamen', () => {
-    render(<App apiClient={fakeClient({ 'GET /api/me': { data: { permissions: [] } } }).client} />);
-    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    expect(within(nav).getByRole('link', { name: 'Lehrkräfteportal' })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Verwaltungsportal' })).toBeInTheDocument();
-    expect(screen.getByRole('banner')).toHaveTextContent('Schulplattform');
+  const me = { account: { id: 'a', status: 'active', mfa_required: false }, permissions: ['teaching.view', 'students.view'], session: { used_mfa: true, expires_at: '' } };
+  it('startet im Dashboard und bietet nur erlaubte Arbeitsbereiche im Profil an', async () => {
+    render(<App apiClient={fakeClient({ 'GET /api/me': { data: me } }).client} />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveTextContent('Pultwerk');
+    await userEvent.click(screen.getByRole('button', { name: 'Profil' }));
+    expect(screen.getByRole('link', { name: 'Lehrkräfte' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Schulverwaltung' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Eltern' })).not.toBeInTheDocument();
   });
-
-  it('wechselt den Inhalt beim Klick auf einen Navigationspunkt', async () => {
-    render(<App apiClient={fakeClient({ 'GET /api/me': { data: { permissions: [] } } }).client} />);
-    await userEvent.click(screen.getByRole('link', { name: 'Verwaltungsportal' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Verwaltungsportal' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Verwaltungsportal' })).toHaveAttribute('aria-current', 'page');
+  it('wechselt vom Profil ins Verwaltungsdashboard und aktualisiert die Adresse', async () => {
+    render(<App apiClient={fakeClient({ 'GET /api/me': { data: me } }).client} />);
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
+    await userEvent.click(screen.getByRole('button', { name: 'Profil' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Schulverwaltung' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Schulverwaltung' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/verwaltung');
+    expect(screen.getByRole('button', { name: 'Profil' })).toHaveAttribute('aria-expanded', 'false');
   });
-
-  it('bietet auf kleinen Bildschirmen einen Menue-Schalter fuer die Navigation', async () => {
-    render(<App apiClient={fakeClient({ 'GET /api/me': { data: { permissions: [] } } }).client} />);
-    const toggle = screen.getByRole('button', { name: 'Menü' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  it('öffnet Mehr als eigene Seite und erreicht Mein Konto', async () => {
+    render(<App apiClient={fakeClient({ 'GET /api/me': { data: me } }).client} />);
+    await userEvent.click(await portalLink('Mein Konto'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Mein Konto' })).toBeInTheDocument();
   });
 });
 
@@ -42,7 +61,7 @@ describe('Menuepunkt Konten (Rechte aus GET /api/me)', () => {
     render(<App apiClient={client} />);
 
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Konten' }));
+    await userEvent.click(await portalLink('Konten'));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Konten' })).toBeInTheDocument();
   });
@@ -52,7 +71,7 @@ describe('Menuepunkt Konten (Rechte aus GET /api/me)', () => {
     render(<App apiClient={client} />);
 
     await waitFor(() => expect(calls.some((c) => c.url === '/api/me')).toBe(true));
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Konten' })).not.toBeInTheDocument();
   });
 
@@ -69,7 +88,7 @@ describe('Menuepunkt Konten (Rechte aus GET /api/me)', () => {
     const { client } = fakeClient({ 'GET /api/me': { data: ME(['*']) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Konten' })).not.toBeInTheDocument();
   });
 });
@@ -85,7 +104,7 @@ describe('Seite Konten in der App-Schale', () => {
   async function openAccounts(permissions: string[]) {
     const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) }, 'GET /api/accounts': { data: ACCOUNTS } });
     render(<App apiClient={client} />);
-    await userEvent.click(await screen.findByRole('link', { name: 'Konten' }));
+    await userEvent.click(await portalLink('Konten'));
     await screen.findByText('neu@schule.test', { selector: 'td' });
   }
 
@@ -127,7 +146,7 @@ describe('Menuepunkt Rollen (eines der drei Verwaltungsrechte)', () => {
     render(<App apiClient={client} />);
 
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Rollen' }));
+    await userEvent.click(await portalLink('Rollen'));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Rollen' })).toBeInTheDocument();
   });
@@ -143,7 +162,7 @@ describe('Menuepunkt Rollen (eines der drei Verwaltungsrechte)', () => {
     });
     render(<App apiClient={client} />);
 
-    await userEvent.click(await within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).findByRole('link', { name: 'Rollen' }));
+    await userEvent.click(await portalLink('Rollen'));
 
     const button = screen.getByRole('button', { name: 'Rolle anlegen' });
     if (enabled) {
@@ -157,7 +176,7 @@ describe('Menuepunkt Rollen (eines der drei Verwaltungsrechte)', () => {
     const { client } = fakeClient({ 'GET /api/me': { data: ME(['accounts.view', 'accounts.invite']) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Konten' });
+    await portalLink('Konten');
     expect(screen.queryByRole('link', { name: 'Rollen' })).not.toBeInTheDocument();
   });
 });
@@ -176,7 +195,7 @@ describe('Menuepunkt Schuljahre (Ticket #54, Rechte aus GET /api/me)', () => {
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Schuljahre' }));
+    await userEvent.click(await portalLink('Schuljahre'));
     return calls;
   };
 
@@ -199,7 +218,7 @@ describe('Menuepunkt Schuljahre (Ticket #54, Rechte aus GET /api/me)', () => {
     const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Schuljahre' })).not.toBeInTheDocument();
   });
 });
@@ -218,7 +237,7 @@ describe('Menuepunkt Klassen (Ticket #55, Rechte aus GET /api/me)', () => {
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Klassen' }));
+    await userEvent.click(await portalLink('Klassen'));
     return calls;
   };
 
@@ -236,7 +255,7 @@ describe('Menuepunkt Klassen (Ticket #55, Rechte aus GET /api/me)', () => {
     const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Klassen' })).not.toBeInTheDocument();
   });
 });
@@ -255,7 +274,7 @@ describe('Menuepunkt Faecher (Ticket #62, Rechte aus GET /api/me)', () => {
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Fächer' }));
+    await userEvent.click(await portalLink('Fächer'));
     return calls;
   };
 
@@ -278,7 +297,7 @@ describe('Menuepunkt Faecher (Ticket #62, Rechte aus GET /api/me)', () => {
     const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Fächer' })).not.toBeInTheDocument();
   });
 });
@@ -298,7 +317,7 @@ describe('Menuepunkt Schuleinstellungen (Ticket #66, Rechte aus GET /api/me)', (
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Schuleinstellungen' }));
+    await userEvent.click(await portalLink('Schuleinstellungen'));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Schuleinstellungen' })).toBeInTheDocument();
     expect(calls.some((c) => c.url === '/api/school-settings')).toBe(true);
@@ -308,7 +327,7 @@ describe('Menuepunkt Schuleinstellungen (Ticket #66, Rechte aus GET /api/me)', (
     const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Schuleinstellungen' })).not.toBeInTheDocument();
   });
 });
@@ -327,7 +346,7 @@ describe('Menuepunkt Fachgruppen (Ticket #64, Rechte aus GET /api/me)', () => {
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Fachgruppen' }));
+    await userEvent.click(await portalLink('Fachgruppen'));
     return calls;
   };
 
@@ -343,7 +362,7 @@ describe('Menuepunkt Fachgruppen (Ticket #64, Rechte aus GET /api/me)', () => {
     const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Fachgruppen' })).not.toBeInTheDocument();
   });
 });
@@ -362,7 +381,7 @@ describe('Menuepunkt Schueler/innen (Ticket #72, Rechte aus GET /api/me)', () =>
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Schüler/innen' }));
+    await userEvent.click(await portalLink('Schüler/innen'));
     return calls;
   };
 
@@ -385,7 +404,7 @@ describe('Menuepunkt Schueler/innen (Ticket #72, Rechte aus GET /api/me)', () =>
     const { client } = fakeClient({ 'GET /api/me': { data: ME(permissions) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Schüler/innen' })).not.toBeInTheDocument();
   });
 });
@@ -405,7 +424,7 @@ describe('Menuepunkt Mein Unterricht (Ticket #20, Recht teaching.view)', () => {
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Mein Unterricht' }));
+    await userEvent.click(await portalLink('Mein Unterricht'));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Mein Unterricht' })).toBeInTheDocument();
     expect(await screen.findByText('Sie leiten heute keine Klasse.')).toBeInTheDocument();
@@ -415,7 +434,7 @@ describe('Menuepunkt Mein Unterricht (Ticket #20, Recht teaching.view)', () => {
     const { client } = fakeClient({ 'GET /api/me': { data: ME(['classes.view', 'teaching_groups.view', 'students.view']) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Mein Unterricht' })).not.toBeInTheDocument();
   });
 });
@@ -435,7 +454,7 @@ describe('Menuepunkt Inventar (Ticket #86, Recht inventory.view oder inventory.m
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await within(nav).findByRole('link', { name: 'Inventar und Einkauf' }));
+    await userEvent.click(await portalLink('Inventar und Einkauf'));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Inventar und Einkauf' })).toBeInTheDocument();
     expect(await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' })).toBeInTheDocument();
@@ -445,7 +464,7 @@ describe('Menuepunkt Inventar (Ticket #86, Recht inventory.view oder inventory.m
     const { client } = fakeClient({ 'GET /api/me': { data: ME(['inventory.view', 'inventory.manage'], ['core']) } });
     render(<App apiClient={client} />);
 
-    await screen.findByRole('link', { name: 'Mein Konto' });
+    await portalLink('Mein Konto');
     expect(screen.queryByRole('link', { name: 'Inventar und Einkauf' })).not.toBeInTheDocument();
   });
 });
