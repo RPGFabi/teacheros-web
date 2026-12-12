@@ -6,6 +6,7 @@ import AssignmentSection from '../shared/assignments/AssignmentSection';
 import TeachingGroupMembersSection from './TeachingGroupMembersSection';
 import { TEACHER_ASSIGNMENTS } from './teacherAssignments';
 import type { TeachingGroup } from './teachingGroups';
+import { Hint, LoadError, Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -29,19 +30,14 @@ export default function TeachingGroupDetail({ apiClient, id, canManageAssignment
   const { data: group, loadError, reload } = useResource(fetchGroup);
 
   return (
-    <main className="content">
-      <Button variant="secondary" onClick={onBack}>Zurück zu den Fachgruppen</Button>
-      <h1>{group ? `Fachgruppe ${group.name}` : 'Fachgruppe'}</h1>
+    <Page title={group ? `Fachgruppe ${group.name}` : 'Fachgruppe'} before={<p><Button variant="secondary" onClick={onBack}>Zurück zu den Fachgruppen</Button></p>}>
       {loadError && (
-        <Card>
-          <p role="alert">Die Fachgruppe konnte nicht geladen werden.</p>
-          <Button variant="secondary" onClick={() => void reload()}>Erneut laden</Button>
-        </Card>
+        <LoadError message="Die Fachgruppe konnte nicht geladen werden." onRetry={() => void reload()} />
       )}
-      {!loadError && group === null && <p>Fachgruppe wird geladen …</p>}
+      {!loadError && group === null && <Hint>Fachgruppe wird geladen …</Hint>}
       {!loadError && group !== null && (
         <>
-          <Card>
+          <Card className="pw-card">
             <dl>
               <dt>Schuljahr</dt>
               <dd>{group.school_year.name}</dd>
@@ -58,7 +54,7 @@ export default function TeachingGroupDetail({ apiClient, id, canManageAssignment
             </dl>
           </Card>
           <h2>Klassen</h2>
-          <Card>
+          <Card className="pw-card">
             <ul>
               {group.classes.map((c) => (
                 <li key={c.id}>
@@ -77,6 +73,6 @@ export default function TeachingGroupDetail({ apiClient, id, canManageAssignment
           {canViewStudents && <TeachingGroupMembersSection apiClient={apiClient} teachingGroupId={group.id} classes={group.classes} canManage={canManageStudents} archived={group.archived} />}
         </>
       )}
-    </main>
+    </Page>
   );
 }

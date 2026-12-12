@@ -8,6 +8,7 @@ import StudentClassesSection from './StudentClassesSection';
 import StudentLeaveSection from './StudentLeaveSection';
 import StudentTeachingGroupsSection from './StudentTeachingGroupsSection';
 import { describeStudentFailure, duplicateHint, studentNameProblem, today as deviceToday, type LeaveWarning, type Student, type StudentAction, type StudentResult } from './students';
+import { Hint, LoadError, PageTitle } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -104,22 +105,19 @@ export default function StudentDetail({ apiClient, studentId, canManage, onBack,
   };
 
   return (
-    <main className="content">
-      <Button variant="secondary" onClick={onBack}>Zurück zu den Schüler/innen</Button>
+    <main className="content pw-page">
+      <p><Button variant="secondary" onClick={onBack}>Zurück zu den Schüler/innen</Button></p>
       {loadError && (
-        <Card>
-          <p role="alert">Die Schüler/in konnte nicht geladen werden.</p>
-          <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-        </Card>
+        <LoadError message="Die Schüler/in konnte nicht geladen werden." onRetry={() => void load()} />
       )}
-      {!loadError && data === null && <p>Schüler/in wird geladen …</p>}
+      {!loadError && data === null && <Hint>Schüler/in wird geladen …</Hint>}
       {!loadError && data === GONE && <p role="alert">Die Schüler/in gibt es nicht mehr. Bitte gehen Sie zurück zur Liste.</p>}
       {!loadError && student !== null && (
         <>
-          <h1>{student.first_name} {student.last_name}</h1>
+          <PageTitle title={`${student.first_name} ${student.last_name}`} description="Schülerstammdaten · Klassen, Fachgruppen und Status" />
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
-          <Card>
+          <Card className="pw-card">
             <dl>
               <dt>Vorname</dt>
               <dd>{student.first_name}</dd>
@@ -147,7 +145,7 @@ export default function StudentDetail({ apiClient, studentId, canManage, onBack,
           {canManage && (
             <>
               <NameForm key={`${student.id}-${student.first_name}-${student.last_name}`} student={student} busy={busy} onSubmit={(first, last) => void save(student, first, last)} />
-              <Card>
+              <Card className="pw-card">
                 <h2>Löschen</h2>
                 <p>
                   Eine versehentlich angelegte Schüler/in lässt sich endgültig löschen, solange sie noch nie einer Klasse oder Fachgruppe angehörte.
@@ -187,7 +185,7 @@ function NameForm({ student, busy, onSubmit }: { student: Student; busy: boolean
   };
 
   return (
-    <Card>
+    <Card className="pw-card">
       <form aria-label="Name ändern" onSubmit={submit}>
         <h2>Name ändern</h2>
         <FormField label="Vorname" htmlFor="student-edit-first-name">

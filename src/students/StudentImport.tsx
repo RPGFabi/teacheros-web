@@ -3,6 +3,7 @@ import { Button, Card, Chip, FormField, Select, TextInput } from '@hoelzle/react
 import type { AxiosInstance } from 'axios';
 import { errorCode } from '../api/errors';
 import { defaultSchoolYear } from '../shared/schoolYear';
+import { Page } from '../shared/page/Page';
 import {
   birthDateText,
   decisionOptions,
@@ -128,15 +129,14 @@ export default function StudentImport({ apiClient, onBack }: Props) {
 
   if (result !== null) {
     return (
-      <main className="content">
-        <h1>Schüler/innen importieren</h1>
-        <Card>
+      <Page title="Schüler/innen importieren" description="Kontrollierter CSV-Stammdatenimport · Vorschau vor dem Übernehmen">
+        <Card className="pw-card">
           <p role="status">
             Import übernommen: {result.created} neu angelegt, {result.changed} geändert, {result.unchanged} unverändert, {result.skipped} übersprungen.
           </p>
           <Button onClick={onBack}>Zur Liste</Button>
         </Card>
-      </main>
+      </Page>
     );
   }
 
@@ -145,10 +145,8 @@ export default function StudentImport({ apiClient, onBack }: Props) {
   const columnOptions = [{ value: '', label: 'Keine Spalte' }, ...(file?.columns ?? []).map((name, index) => ({ value: String(index), label: name === '' ? `Spalte ${index + 1}` : name }))];
 
   return (
-    <main className="content">
-      <Button variant="secondary" disabled={busy} onClick={onBack}>Zurück zur Liste</Button>
-      <h1>Schüler/innen importieren</h1>
-      <Card>
+    <Page title="Schüler/innen importieren" description="Kontrollierter CSV-Stammdatenimport · Vorschau vor dem Übernehmen" before={<p><Button variant="secondary" disabled={busy} onClick={onBack}>Zurück zur Liste</Button></p>}>
+      <Card className="pw-card">
         <h2>1. Datei</h2>
         <FormField label="CSV-Datei" htmlFor="import-file">
           <input id="import-file" type="file" accept=".csv,text/csv,.txt" disabled={busy} onChange={(event) => void chooseFile(event)} />
@@ -159,7 +157,7 @@ export default function StudentImport({ apiClient, onBack }: Props) {
         </p>
       </Card>
       {file !== null && (
-        <Card>
+        <Card className="pw-card">
           <form aria-label="Spalten zuordnen" onSubmit={(event) => void check(event)}>
             <h2>2. Spalten zuordnen</h2>
             <p>{file.row_count === 1 ? '1 Zeile' : `${file.row_count} Zeilen`} mit Daten gefunden.</p>
@@ -225,7 +223,7 @@ export default function StudentImport({ apiClient, onBack }: Props) {
       {busy && <p role="status">Bitte warten …</p>}
       {error && <p role="alert">{error}</p>}
       {preview !== null && (
-        <Card>
+        <Card className="pw-card">
           <h2>3. Vorschau</h2>
           {preview.import.already_imported && <p>Hinweis: Genau diese Datei wurde schon einmal übernommen.</p>}
           <p aria-label="Zusammenfassung">
@@ -300,7 +298,7 @@ export default function StudentImport({ apiClient, onBack }: Props) {
           <Button disabled={busy || open.length > 0} onClick={() => void commit()}>Import übernehmen</Button>
         </Card>
       )}
-    </main>
+    </Page>
   );
 
   function setColumn(field: ImportField, value: string) {

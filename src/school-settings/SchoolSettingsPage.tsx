@@ -3,6 +3,7 @@ import { Button, Card, FormField, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { useResource } from '../shared/useResource';
 import { SETTING_DESCRIPTIONS, SETTING_LABELS, describeSchoolSettingsFailure, settingProblem, type SchoolSetting } from './schoolSettings';
+import { Hint, LoadError, Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -24,8 +25,7 @@ export default function SchoolSettingsPage({ apiClient }: Props) {
     });
 
   return (
-    <main className="content">
-      <h1>Schuleinstellungen</h1>
+    <Page title="Schuleinstellungen" description="Obergrenzen der Schule für Lehrkräfte und Klassenleitungen">
       <p>
         Diese Werte gelten für die ganze Schule und alle Schuljahre. Wird ein Wert verschärft, gilt er nur für neue Zuordnungen:
         Bestehende Zuordnungen bleiben unberührt.
@@ -33,14 +33,11 @@ export default function SchoolSettingsPage({ apiClient }: Props) {
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {loadError && (
-        <Card>
-          <p role="alert">Die Schuleinstellungen konnten nicht geladen werden.</p>
-          <Button variant="secondary" onClick={() => void reload()}>Erneut laden</Button>
-        </Card>
+        <LoadError message="Die Schuleinstellungen konnten nicht geladen werden." onRetry={() => void reload()} />
       )}
-      {!loadError && settings === null && <p>Schuleinstellungen werden geladen …</p>}
+      {!loadError && settings === null && <Hint>Schuleinstellungen werden geladen …</Hint>}
       {!loadError && settings !== null && <SettingsForm settings={settings} busy={busy} onSave={save} />}
-    </main>
+    </Page>
   );
 }
 
@@ -74,7 +71,7 @@ function SettingsForm({ settings, busy, onSave }: FormProps) {
   };
 
   return (
-    <Card>
+    <Card className="pw-card">
       <form aria-label="Schuleinstellungen" onSubmit={(event) => void submit(event)}>
         {problems.map(({ setting, problem }) => (
           <div key={setting.key}>

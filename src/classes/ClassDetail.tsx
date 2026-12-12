@@ -4,6 +4,7 @@ import AssignmentSection from '../shared/assignments/AssignmentSection';
 import ClassMembersSection from './ClassMembersSection';
 import { CLASS_LEADERS } from './classLeaders';
 import type { SchoolClass } from './classes';
+import { Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -21,10 +22,8 @@ interface Props {
 /** Detailansicht einer Klasse (Tickets #68, #73): Schuljahr, Klassenstufe, die Abschnitte „Klassenleitung“ und (mit `students.view`) „Mitglieder“. */
 export default function ClassDetail({ apiClient, schoolClass, canManageAssignments, canViewStudents = false, canManageStudents = false, onBack }: Props) {
   return (
-    <main className="content">
-      <Button variant="secondary" onClick={onBack}>Zurück zu den Klassen</Button>
-      <h1>Klasse {schoolClass.name}</h1>
-      <Card>
+    <Page title={`Klasse ${schoolClass.name}`} before={<p><Button variant="secondary" onClick={onBack}>Zurück zu den Klassen</Button></p>}>
+      <Card className="pw-card">
         <dl>
           <dt>Schuljahr</dt>
           <dd>{schoolClass.school_year.name}</dd>
@@ -42,6 +41,6 @@ export default function ClassDetail({ apiClient, schoolClass, canManageAssignmen
       </Card>
       <AssignmentSection apiClient={apiClient} config={CLASS_LEADERS} parentId={schoolClass.id} canManage={canManageAssignments} archived={schoolClass.archived} />
       {canViewStudents && <ClassMembersSection apiClient={apiClient} classId={schoolClass.id} canManage={canManageStudents} archived={schoolClass.archived} />}
-    </main>
+    </Page>
   );
 }

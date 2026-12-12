@@ -35,7 +35,7 @@ export default function InvitationForm({ apiClient, busy, onInvite }: Props) {
   const hasIdentifier = email.trim() !== '' || loginName.trim() !== '';
 
   return (
-    <Card>
+    <Card className="pw-card">
       <form onSubmit={submit}>
         <h2>Konto einladen</h2>
         <PersonPicker key={pickerKey} apiClient={apiClient} idPrefix="invite" value={person} onChange={setPerson} busy={busy} />

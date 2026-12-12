@@ -1,6 +1,7 @@
-import { Button, Card, Chip } from '@hoelzle/react-ui';
+import { Button, Chip, DataTable, type DataTableColumn } from '@hoelzle/react-ui';
 import { formatDay } from '../shared/format';
 import { statusLabel, statusVariant, type SchoolYear } from '../shared/schoolYear';
+import { Hint, LoadError } from '../shared/page/Page';
 
 interface Props {
   /** `null`, solange die Liste noch laedt. */
@@ -15,57 +16,48 @@ interface Props {
   onDelete: (year: SchoolYear) => void;
 }
 
-/** Die Schuljahre nach Beginn mit Status; auf dem Smartphone wird die Tabelle per CSS zu Karten (`data-label` je Zelle). */
+/** Die Schuljahre nach Beginn mit Status (Baustein DataTable, auf dem Smartphone eine Karte je Schuljahr). */
 export default function SchoolYearList({ years, loadError, canManage, busy, onReload, onOpen, onEdit, onDelete }: Props) {
-  return (
-    <Card>
-      {loadError && (
-        <>
-          <p role="alert">Die Schuljahre konnten nicht geladen werden.</p>
-          <Button variant="secondary" onClick={onReload}>Erneut laden</Button>
-        </>
-      )}
-      {!loadError && years === null && <p>Schuljahre werden geladen …</p>}
-      {!loadError && years !== null && years.length === 0 && <p>Es gibt noch kein Schuljahr.</p>}
-      {!loadError && years !== null && years.length > 0 && (
-        <table className="responsive-table">
-          <thead>
-            <tr>
-              <th scope="col">Schuljahr</th>
-              <th scope="col">Beginn</th>
-              <th scope="col">Ende</th>
-              <th scope="col">Status</th>
-              {canManage && <th scope="col">Aktionen</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {years.map((year) => (
-              <tr key={year.id}>
-                <th scope="row">
-                  <button type="button" className="link-button" onClick={() => onOpen(year)}>
-                    {year.name}
-                  </button>
-                </th>
-                <td data-label="Beginn">{formatDay(year.starts_on)}</td>
-                <td data-label="Ende">{formatDay(year.ends_on)}</td>
-                <td data-label="Status">
-                  <Chip variant={statusVariant(year.status)}>{statusLabel(year.status)}</Chip>
-                </td>
-                {canManage && (
-                  <td>
-                    <Button variant="secondary" disabled={busy} aria-label={`Bearbeiten: ${year.name}`} onClick={() => onEdit(year)}>
-                      Bearbeiten
-                    </Button>{' '}
-                    <Button variant="secondary" disabled={busy} aria-label={`Löschen: ${year.name}`} onClick={() => onDelete(year)}>
-                      Löschen
-                    </Button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </Card>
-  );
+  if (loadError) {
+    return <LoadError message="Die Schuljahre konnten nicht geladen werden." onRetry={onReload} />;
+  }
+  if (years === null) {
+    return <Hint>Schuljahre werden geladen …</Hint>;
+  }
+  if (years.length === 0) {
+    return <Hint>Es gibt noch kein Schuljahr.</Hint>;
+  }
+  const columns: DataTableColumn<SchoolYear>[] = [
+    {
+      key: 'name',
+      header: 'Schuljahr',
+      rowHeader: true,
+      label: '',
+      cell: (year) => (
+        <button type="button" className="link-button" onClick={() => onOpen(year)}>
+          {year.name}
+        </button>
+      )
+    },
+    { key: 'starts', header: 'Beginn', cell: (year) => formatDay(year.starts_on) },
+    { key: 'ends', header: 'Ende', cell: (year) => formatDay(year.ends_on) },
+    { key: 'status', header: 'Status', cell: (year) => <Chip variant={statusVariant(year.status)}>{statusLabel(year.status)}</Chip> }
+  ];
+  if (canManage) {
+    columns.push({
+      key: 'actions',
+      header: 'Aktionen',
+      cell: (year) => (
+        <span className="pw-actions">
+          <Button variant="secondary" disabled={busy} aria-label={`Bearbeiten: ${year.name}`} onClick={() => onEdit(year)}>
+            Bearbeiten
+          </Button>
+          <Button variant="secondary" disabled={busy} aria-label={`Löschen: ${year.name}`} onClick={() => onDelete(year)}>
+            Löschen
+          </Button>
+        </span>
+      )
+    });
+  }
+  return <DataTable className="pw-table" caption="Liste der Schuljahre" hideCaption columns={columns} rows={years} getRowKey={(year) => year.id} />;
 }

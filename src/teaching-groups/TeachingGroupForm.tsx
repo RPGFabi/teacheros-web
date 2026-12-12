@@ -3,6 +3,7 @@ import { Button, Card, Checkbox, FormField, Select, TextInput } from '@hoelzle/r
 import type { AxiosInstance } from 'axios';
 import { useResource } from '../shared/useResource';
 import { describeTeachingGroupFailure, MAX_NAME_LENGTH, teachingGroupFormProblem, type TeachingGroup, type TeachingGroupAction, type TeachingGroupChoices } from './teachingGroups';
+import { Hint, LoadError } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -58,19 +59,16 @@ export default function TeachingGroupForm({ apiClient, schoolYear, onChanged }: 
 
   return (
     <>
-      <Card>
+      <Card className="pw-card">
         <form aria-label="Fachgruppe anlegen" onSubmit={(event) => void submit(event)}>
           <h2>Fachgruppe anlegen</h2>
           <FormField label="Bezeichnung" htmlFor="teaching-group-name">
             <TextInput id="teaching-group-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. AES 1" />
           </FormField>
           {loadError && (
-            <>
-              <p role="alert">Die Auswahl für Fach und Klassen konnte nicht geladen werden.</p>
-              <Button variant="secondary" onClick={() => void reload()}>Erneut laden</Button>
-            </>
+            <LoadError message="Die Auswahl für Fach und Klassen konnte nicht geladen werden." onRetry={() => void reload()} />
           )}
-          {!loadError && choices === null && <p>Auswahl wird geladen …</p>}
+          {!loadError && choices === null && <Hint>Auswahl wird geladen …</Hint>}
           {!loadError && choices !== null && (
             <>
               {choices.subjects.length === 0 ? (
