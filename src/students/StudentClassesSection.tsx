@@ -7,6 +7,7 @@ import { canEnd, statusLabel, validityText } from '../shared/assignments/assignm
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
 import { today as deviceToday } from './students';
+import { Hint, LoadError } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -88,11 +89,11 @@ export default function StudentClassesSection({ apiClient, studentId, canManage,
     <>
       <h2>Klassen</h2>
       {canManage && changing && (
-        <Card>
+        <Card className="pw-card">
           <form aria-label="Klasse wechseln" onSubmit={(event) => void change(event, changing)}>
             <h3>Klasse wechseln (bisher {changing.class.name})</h3>
             {targetsError && <p role="alert">Die Klassen des Schuljahres konnten nicht geladen werden.</p>}
-            {!targetsError && targets === null && <p>Klassen werden geladen …</p>}
+            {!targetsError && targets === null && <Hint>Klassen werden geladen …</Hint>}
             {!targetsError && targets !== null && targets.length === 0 && <p>Im Schuljahr {changing.class.school_year.name} gibt es keine andere wählbare Klasse.</p>}
             {!targetsError && targets !== null && targets.length > 0 && (
               <FormField label="Neue Klasse" htmlFor={`${formId}-class`}>
@@ -116,7 +117,7 @@ export default function StudentClassesSection({ apiClient, studentId, canManage,
         </Card>
       )}
       {canManage && ending && (
-        <Card>
+        <Card className="pw-card">
           <form
             aria-label="Mitgliedschaft beenden"
             onSubmit={(event) => {
@@ -136,14 +137,11 @@ export default function StudentClassesSection({ apiClient, studentId, canManage,
       )}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      <Card>
+      <Card className="pw-card">
         {loadError && (
-          <>
-            <p role="alert">Die Klassen der Schüler/in konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-          </>
+          <LoadError message="Die Klassen der Schüler/in konnten nicht geladen werden." onRetry={() => void load()} />
         )}
-        {!loadError && history === null && <p>Klassen werden geladen …</p>}
+        {!loadError && history === null && <Hint>Klassen werden geladen …</Hint>}
         {!loadError && history !== null && history.length === 0 && <p>Die Schüler/in gehörte noch keiner Klasse an. Hinzufügen lässt sie sich in der Detailansicht der Klasse.</p>}
         {!loadError && history !== null && history.length > 0 && (
           <table className="responsive-table">

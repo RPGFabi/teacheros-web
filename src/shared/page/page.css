@@ -1,0 +1,101 @@
+/* Verwaltungsseiten nach den Pultwerk-Frames (Ticket #116). Nur Tokens aus design/tokens.css. */
+
+.pw-page { display: grid; gap: var(--pw-space-lg); align-content: start; }
+.pw-page > * { margin-top: 0; margin-bottom: 0; min-width: 0; }
+
+/* Kopf: Titel 28/600, Untertitel 13 gedaempft (Frame „Konten & Rollen“). */
+.pw-page__header { margin-bottom: var(--pw-space-xs); }
+.app-shell .pw-page__header h1, .pw-page__header h1 { margin: 0; font-size: var(--pw-font-size-2xl); font-weight: var(--pw-font-weight-semibold); line-height: var(--pw-line-height-tight); color: var(--pw-color-text); }
+.pw-page__header p { font-size: var(--pw-font-size-md); color: var(--pw-color-text-muted); }
+
+/* Abschnitte innerhalb einer Seite */
+.pw-section { display: grid; gap: var(--pw-space-md); min-width: 0; }
+.pw-section__header { margin: 0; }
+.pw-page h2 { margin: 0 0 var(--pw-space-md); font-size: var(--pw-font-size-lg); font-weight: var(--pw-font-weight-semibold); line-height: var(--pw-line-height-tight); }
+.pw-section__header h2 { margin: 0; }
+.pw-page section { min-width: 0; }
+.pw-page section > h2 + * { margin-top: 0; }
+.pw-page section { display: grid; gap: var(--pw-space-md); }
+.pw-page section > * { margin-top: 0; margin-bottom: 0; }
+
+/* Karten: Formulare und Detailangaben. Abstand wie im Design, Inhalte untereinander mit festem Rhythmus. */
+.pw-page .pw-card { padding: var(--pw-space-xl); }
+.pw-page form { display: grid; gap: var(--pw-space-md); }
+.pw-page form > * { margin-top: 0; margin-bottom: 0; }
+.pw-page form > h2 { margin-bottom: 0; }
+.pw-page form > button, .pw-page form > p:has(> button) { justify-self: start; }
+.pw-page fieldset { display: grid; gap: var(--pw-space-sm); margin: 0; padding: var(--pw-space-md) var(--pw-space-lg); border: 1px solid var(--pw-color-border); border-radius: var(--pw-radius-md); }
+.pw-page legend { padding: 0 var(--pw-space-xs); font-weight: var(--pw-font-weight-semibold); }
+.pw-page dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--pw-space-sm) var(--pw-space-xl); margin: 0; }
+.pw-page dt { color: var(--pw-color-text-muted); }
+.pw-page dd { margin: 0; overflow-wrap: anywhere; }
+.pw-page small { color: var(--pw-color-text-muted); }
+
+/* Meldungen nach Aktionen: Erfolg als weiche Primaerflaeche, Fehler mit Gefahrenfarbe am Rand. */
+.pw-page p[role='status'], .pw-page p[role='alert'] { margin: 0; padding: var(--pw-space-md) var(--pw-space-lg); border-radius: var(--pw-radius-md); font-size: var(--pw-font-size-base); }
+.pw-page p[role='status'] { background: var(--pw-color-primary-soft); color: var(--pw-color-text); }
+.pw-page p[role='alert'] { background: var(--pw-color-surface); color: var(--pw-color-danger); border: 1px solid var(--pw-color-danger); }
+.pw-page span[role='alert'] { color: var(--pw-color-danger); }
+.pw-page p[aria-live]:empty { display: none; }
+.pw-load-error { margin: 0; }
+.pw-hint { margin: 0; color: var(--pw-color-text-muted); }
+
+/* Tabellen: Baustein DataTable; eigene Tabellen (responsive-table) sehen gleich aus. Kopf 12/600 gedaempft, Zeilen 13, Hoehe ~52 px. */
+.pw-page table { font-size: var(--pw-font-size-md); }
+.pw-page :is(table.responsive-table, table.pw-plain-table, .pw-table table) { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--pw-color-surface); border: 1px solid var(--pw-color-border); border-radius: var(--pw-radius-md); }
+.pw-page :is(table.responsive-table, table.pw-plain-table, .pw-table table) thead th { padding: var(--pw-space-md) var(--pw-space-lg); font-size: var(--pw-font-size-sm); font-weight: var(--pw-font-weight-semibold); color: var(--pw-color-text-muted); border-bottom: 1px solid var(--pw-color-border); white-space: nowrap; }
+.pw-page :is(table.responsive-table, table.pw-plain-table, .pw-table table) tbody :is(th, td) { padding: var(--pw-space-md) var(--pw-space-lg); min-height: 52px; vertical-align: middle; text-align: left; }
+.pw-page :is(table.responsive-table, table.pw-plain-table, .pw-table table) tbody tr + tr > * { border-top: 1px solid var(--pw-color-border); }
+.pw-page :is(table.responsive-table, table.pw-plain-table, .pw-table table) tbody th { font-weight: var(--pw-font-weight-medium); }
+/* Tabellen ohne Feldnamen je Zelle (Rechte im Konto) bleiben auf dem Smartphone Tabellen und scrollen waagrecht. */
+.pw-page :has(> table.pw-plain-table) { overflow-x: auto; }
+.pw-page table.pw-plain-table { min-width: 480px; }
+.pw-page table ul { margin: 0; padding-left: var(--pw-space-lg); }
+.pw-page table td > button + button, .pw-page table td > button + span { margin-left: var(--pw-space-xs); }
+.pw-page .pw-table { overflow-x: auto; }
+.pw-table caption { text-align: left; }
+.pw-actions { display: flex; flex-wrap: wrap; gap: var(--pw-space-sm); align-items: center; }
+.pw-actions small { flex-basis: 100%; }
+
+@media (max-width: 767px) {
+  .pw-page { gap: var(--pw-space-md); }
+  .app-shell .pw-page__header h1, .pw-page__header h1 { font-size: var(--pw-font-size-xl); }
+  .pw-page .pw-card { padding: var(--pw-space-lg); }
+  /* Smartphone: Karte je Zeile wie im Frame „Mobil · Konten & Rollen“ (Name fett, Angaben darunter). */
+  .pw-page :is(table.responsive-table, .pw-table table) { border: 0; background: transparent; }
+  .pw-page :is(table.responsive-table, .pw-table table) tbody tr { margin-bottom: var(--pw-space-sm); padding: var(--pw-space-md) var(--pw-space-lg); background: var(--pw-color-surface); border: 1px solid var(--pw-color-border); border-radius: var(--pw-radius-lg); }
+  .pw-page :is(table.responsive-table, .pw-table table) tbody tr + tr > * { border-top: 0; }
+  .pw-page :is(table.responsive-table, .pw-table table) tbody :is(th, td) { padding: var(--pw-space-2xs) 0; min-height: 0; }
+  .pw-page :is(table.responsive-table, .pw-table table) tbody th { font-size: var(--pw-font-size-base); font-weight: var(--pw-font-weight-semibold); }
+  .pw-page .pw-table tbody th[data-label='']::before { content: none; }
+  .pw-page dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pw-page dd + dt { margin-top: var(--pw-space-sm); }
+}
+
+
+/* Anmeldung und MFA-Einrichtung: zentrierte Karte mit Bildmarke, ohne App-Rahmen. */
+.pw-auth { min-height: 100dvh; display: grid; place-content: center; padding: var(--pw-space-xl) var(--pw-space-lg); background: var(--pw-color-bg); }
+.pw-auth .pw-page { width: min(440px, calc(100vw - 2 * var(--pw-space-lg))); }
+.pw-auth__brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: var(--pw-font-weight-bold); color: var(--pw-color-text); }
+.pw-auth__mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--pw-radius-lg); background: var(--pw-color-brand); }
+.pw-auth .pw-card { display: grid; gap: var(--pw-space-md); }
+.pw-auth .pw-card > * { margin: 0; }
+.pw-auth svg[role='img'], .pw-auth svg { justify-self: center; }
+
+/* Zweite Zeile in einer Tabellenzelle (Beschreibung, Begruendung einer gesperrten Aktion). */
+.pw-cell-note { display: block; margin-top: var(--pw-space-2xs); font-weight: var(--pw-font-weight-regular); font-size: var(--pw-font-size-sm); color: var(--pw-color-text-muted); }
+
+/* Such- und Filterleiste: Felder nebeneinander, auf dem Smartphone untereinander. */
+.pw-page form.pw-filter { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+.pw-page form.pw-filter > .pw-actions { grid-column: 1 / -1; }
+
+/* Liste mit Schaltern darueber (z. B. „Archivierte anzeigen“) */
+.pw-list { display: grid; gap: var(--pw-space-md); min-width: 0; }
+.pw-page :is(form, fieldset, section, .pw-list) > button { justify-self: start; }
+.pw-page :is(table.responsive-table, .pw-table table) tbody tr > :first-child { font-weight: var(--pw-font-weight-medium); color: var(--pw-color-text); }
+@media (max-width: 767px) {
+  /* Erste Angabe als Kartentitel (Frame „Mobil · Konten & Rollen“), ohne Feldnamen davor. */
+  .pw-page .pw-table tbody tr > :first-child { display: block; text-align: left; font-size: var(--pw-font-size-base); font-weight: var(--pw-font-weight-semibold); }
+  .pw-page .pw-table tbody tr > :first-child::before { content: none; }
+  .pw-page .pw-table tbody .pw-actions { justify-content: flex-end; }
+}

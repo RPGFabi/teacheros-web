@@ -3,6 +3,7 @@ import type { AxiosInstance } from 'axios';
 import ClassesPanel from '../classes/ClassesPanel';
 import { formatDay } from '../shared/format';
 import { statusLabel, statusVariant, type SchoolYear } from '../shared/schoolYear';
+import { Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -17,10 +18,8 @@ interface Props {
 /** Detailansicht eines Schuljahres (Ticket #55): Zeitraum, Status und die Klassen des Schuljahres. */
 export default function SchoolYearDetail({ apiClient, year, canViewClasses, canManageClasses, onBack }: Props) {
   return (
-    <main className="content">
-      <Button variant="secondary" onClick={onBack}>Zurück zu den Schuljahren</Button>
-      <h1>Schuljahr {year.name}</h1>
-      <Card>
+    <Page title={`Schuljahr ${year.name}`} before={<p><Button variant="secondary" onClick={onBack}>Zurück zu den Schuljahren</Button></p>}>
+      <Card className="pw-card">
         <dl>
           <dt>Beginn</dt>
           <dd>{formatDay(year.starts_on)}</dd>
@@ -36,10 +35,10 @@ export default function SchoolYearDetail({ apiClient, year, canViewClasses, canM
       {canViewClasses ? (
         <ClassesPanel key={year.id} apiClient={apiClient} schoolYear={year} canManage={canManageClasses} />
       ) : (
-        <Card>
+        <Card className="pw-card">
           <p>Zum Ansehen der Klassen fehlt Ihnen das Recht „Klassen ansehen“.</p>
         </Card>
       )}
-    </main>
+    </Page>
   );
 }

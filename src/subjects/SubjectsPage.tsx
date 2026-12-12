@@ -1,9 +1,10 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { Button, Card, Checkbox, Chip, ConfirmDialog, FormField, TextInput } from '@hoelzle/react-ui';
+import { Button, Card, Checkbox, Chip, ConfirmDialog, DataTable, type DataTableColumn, FormField, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { useResource } from '../shared/useResource';
 import SubjectEditForm from './SubjectEditForm';
 import { describeSubjectFailure, MAX_CODE_LENGTH, MAX_NAME_LENGTH, subjectFormProblem, type Subject, type SubjectAction } from './subjects';
+import { Hint, LoadError, Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -72,14 +73,68 @@ export default function SubjectsPage({ apiClient, canManage }: Props) {
     }
   };
 
+  const columns: DataTableColumn<Subject>[] = [
+    {
+      key: 'code',
+      header: 'Kürzel',
+      rowHeader: true,
+      label: '',
+      cell: (subject) => (
+        <>
+          {subject.code}
+          {subject.archived && (
+            <>
+              {' '}
+              <Chip variant="neutral">Archiviert</Chip>
+            </>
+          )}
+        </>
+      )
+    },
+    { key: 'name', header: 'Bezeichnung', cell: (subject) => subject.name }
+  ];
+  if (canManage) {
+    columns.push({
+      key: 'actions',
+      header: 'Aktionen',
+      cell: (subject) => (
+        <span className="pw-actions">
+          {!subject.archived && (
+            <>
+              <Button variant="secondary" disabled={busy} aria-label={`Bearbeiten: ${subject.code}`} onClick={() => setEditing(subject)}>Bearbeiten</Button>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                aria-label={`Archivieren: ${subject.code}`}
+                onClick={() => void act('archive', subject, 'archive', `Fach ${subject.code} archiviert.`)}
+              >
+                Archivieren
+              </Button>
+            </>
+          )}
+          {subject.archived && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              aria-label={`Wiederherstellen: ${subject.code}`}
+              onClick={() => void act('restore', subject, 'restore', `Fach ${subject.code} wiederhergestellt.`)}
+            >
+              Wiederherstellen
+            </Button>
+          )}
+          <Button variant="secondary" disabled={busy} aria-label={`Löschen: ${subject.code}`} onClick={() => setDeleting(subject)}>Löschen</Button>
+        </span>
+      )
+    });
+  }
+
   return (
-    <main className="content">
-      <h1>Fächer</h1>
+    <Page title="Fächer" description="Fächer der Schulinstanz · Kürzel und Bezeichnung">
       {canManage && editing && !editing.archived && (
         <SubjectEditForm key={editing.id} subject={editing} busy={busy} onSubmit={(newName) => void save(editing, newName)} onCancel={() => setEditing(null)} />
       )}
       {canManage && (
-        <Card>
+        <Card className="pw-card">
           <form aria-label="Fach anlegen" onSubmit={(event) => void submit(event)}>
             <h2>Fach anlegen</h2>
             <FormField label="Kürzel" htmlFor="subject-code">
@@ -108,74 +163,15 @@ export default function SubjectsPage({ apiClient, canManage }: Props) {
         onConfirm={() => deleting && void remove(deleting)}
         onCancel={() => setDeleting(null)}
       />
-      <Card>
+      <div className="pw-list">
         <Checkbox label="Archivierte anzeigen" checked={showArchived} onChange={() => setShowArchived((value) => !value)} />
-        {loadError && (
-          <>
-            <p role="alert">Die Fächer konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-          </>
-        )}
-        {!loadError && subjects === null && <p>Fächer werden geladen …</p>}
-        {!loadError && subjects !== null && subjects.length === 0 && <p>Es gibt noch kein Fach.</p>}
+        {loadError && <LoadError message="Die Fächer konnten nicht geladen werden." onRetry={() => void load()} />}
+        {!loadError && subjects === null && <Hint>Fächer werden geladen …</Hint>}
+        {!loadError && subjects !== null && subjects.length === 0 && <Hint>Es gibt noch kein Fach.</Hint>}
         {!loadError && subjects !== null && subjects.length > 0 && (
-          <table className="responsive-table">
-            <thead>
-              <tr>
-                <th scope="col">Kürzel</th>
-                <th scope="col">Bezeichnung</th>
-                {canManage && <th scope="col">Aktionen</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {subjects.map((s) => (
-                <tr key={s.id}>
-                  <th scope="row">
-                    {s.code}
-                    {s.archived && (
-                      <>
-                        {' '}
-                        <Chip variant="neutral">Archiviert</Chip>
-                      </>
-                    )}
-                  </th>
-                  <td data-label="Bezeichnung">{s.name}</td>
-                  {canManage && (
-                    <td data-label="Aktionen">
-                      {!s.archived && (
-                        <>
-                          <Button variant="secondary" disabled={busy} aria-label={`Bearbeiten: ${s.code}`} onClick={() => setEditing(s)}>Bearbeiten</Button>{' '}
-                          <Button
-                            variant="secondary"
-                            disabled={busy}
-                            aria-label={`Archivieren: ${s.code}`}
-                            onClick={() => void act('archive', s, 'archive', `Fach ${s.code} archiviert.`)}
-                          >
-                            Archivieren
-                          </Button>{' '}
-                        </>
-                      )}
-                      {s.archived && (
-                        <>
-                          <Button
-                            variant="secondary"
-                            disabled={busy}
-                            aria-label={`Wiederherstellen: ${s.code}`}
-                            onClick={() => void act('restore', s, 'restore', `Fach ${s.code} wiederhergestellt.`)}
-                          >
-                            Wiederherstellen
-                          </Button>{' '}
-                        </>
-                      )}
-                      <Button variant="secondary" disabled={busy} aria-label={`Löschen: ${s.code}`} onClick={() => setDeleting(s)}>Löschen</Button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable className="pw-table" caption="Liste der Fächer" hideCaption columns={columns} rows={subjects} getRowKey={(subject) => subject.id} />
         )}
-      </Card>
-    </main>
+      </div>
+    </Page>
   );
 }

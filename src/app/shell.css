@@ -71,3 +71,9 @@
 
 .more-links a { justify-content: space-between; gap: var(--pw-space-sm); }
 .more-links small { font-size: var(--pw-font-size-xs); flex: none; }
+
+/* Querverweise unter dem Inhalt (Frames: weiche Schaltflaechen „Schüler:innen“, „Import“ …). */
+.pw-related { display: flex; flex-wrap: wrap; gap: var(--pw-space-sm); margin-top: var(--pw-space-xl); }
+.pw-related a { display: inline-flex; align-items: center; min-width: 120px; min-height: 34px; padding: var(--pw-space-sm) var(--pw-space-md); border-radius: var(--pw-radius-md); background: var(--pw-color-primary-soft); color: var(--pw-color-primary); font-size: var(--pw-font-size-md); font-weight: var(--pw-font-weight-semibold); text-decoration: none; }
+.pw-related a:hover { text-decoration: underline; }
+@media print { .pw-related { display: none; } }

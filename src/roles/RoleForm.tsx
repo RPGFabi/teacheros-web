@@ -52,7 +52,7 @@ export default function RoleForm({ role, catalog, permissionActions, mfaAction, 
   };
 
   return (
-    <Card>
+    <Card className="pw-card">
       <form aria-label={role ? 'Rolle bearbeiten' : 'Rolle anlegen'} onSubmit={submit}>
         <h2>{title}</h2>
         <FormField label="Name" htmlFor={`${ids}-name`}>

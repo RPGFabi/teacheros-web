@@ -47,7 +47,7 @@ export default function StudentLeaveSection({ student, leaves, canManage, busy, 
   };
 
   return (
-    <Card>
+    <Card className="pw-card">
       <h2>Status und Austritt</h2>
       <p>
         Status: <Chip variant={student.status === 'active' ? 'success' : 'neutral'}>{STATUS_LABEL[student.status]}</Chip>

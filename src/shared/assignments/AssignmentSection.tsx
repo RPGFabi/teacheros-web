@@ -2,6 +2,7 @@ import { useCallback, useId, useState, type FormEvent } from 'react';
 import { Button, Card, Chip, ConfirmDialog, FormField, Select, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { useResource } from '../useResource';
+import { Hint, LoadError } from '../page/Page';
 import {
   TEACHERS_ENDPOINT,
   assignmentFormProblem,
@@ -111,21 +112,18 @@ export default function AssignmentSection({ apiClient, config, parentId, canMana
     <>
       <h2>{texts.heading}</h2>
       {canManage && archived && (
-        <Card>
+        <Card className="pw-card">
           <p>{texts.archivedNotice}</p>
         </Card>
       )}
       {canManage && !archived && (
-        <Card>
+        <Card className="pw-card">
           <form aria-label={texts.createForm} onSubmit={(event) => void submit(event)}>
             <h3>{texts.createForm}</h3>
             {teachersError && (
-              <>
-                <p role="alert">Die Auswahl der Lehrkräfte konnte nicht geladen werden.</p>
-                <Button variant="secondary" onClick={() => void reloadTeachers()}>Erneut laden</Button>
-              </>
+              <LoadError message="Die Auswahl der Lehrkräfte konnte nicht geladen werden." onRetry={() => void reloadTeachers()} />
             )}
-            {!teachersError && teachers === null && <p>Auswahl wird geladen …</p>}
+            {!teachersError && teachers === null && <Hint>Auswahl wird geladen …</Hint>}
             {!teachersError && teachers !== null && teachers.length === 0 && (
               <p>Es gibt noch keine wählbare Lehrkraft. Wählbar sind Konten mit der Rolle Lehrkraft, die nicht deaktiviert sind.</p>
             )}
@@ -153,7 +151,7 @@ export default function AssignmentSection({ apiClient, config, parentId, canMana
         </Card>
       )}
       {canManage && ending && (
-        <Card>
+        <Card className="pw-card">
           <form
             aria-label={texts.endForm}
             onSubmit={(event) => {
@@ -190,7 +188,7 @@ export default function AssignmentSection({ apiClient, config, parentId, canMana
         onConfirm={() => deleting && void remove(deleting)}
         onCancel={() => setDeleting(null)}
       />
-      <Card>
+      <Card className="pw-card">
         {loadError && (
           <>
             <p role="alert">{texts.loadError}</p>
