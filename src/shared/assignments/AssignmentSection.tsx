@@ -10,6 +10,7 @@ import {
   describeAssignmentFailure,
   statusLabel,
   teacherLabel,
+  teacherName,
   validityText,
   type Assignment,
   type AssignmentAction,
@@ -211,7 +212,7 @@ export default function AssignmentSection({ apiClient, config, parentId, canMana
             <tbody>
               {assignments.map((a) => (
                 <tr key={a.id}>
-                  <th scope="row">{a.teacher.login_name}</th>
+                  <th scope="row">{teacherName(a.teacher)}</th>
                   <td data-label="Gültigkeitszeitraum">{validityText(a)}</td>
                   <td data-label="Status">
                     <Chip variant={STATUS_VARIANT[a.status] ?? 'neutral'}>{statusLabel(a.status)}</Chip>

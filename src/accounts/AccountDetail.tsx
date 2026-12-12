@@ -3,6 +3,19 @@ import { Button, Card, ConfirmDialog } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { SYNC_PENDING_LABEL, statusLabel } from '../account/status';
 import type { AccountAccess, PermissionAction, RoleAction } from './access';
+import { errorCode } from '../api/errors';
+import DuplicateHint from './DuplicateHint';
+import PersonPicker from './PersonPicker';
+import {
+  choiceName,
+  duplicateCandidates,
+  isCompleteChoice,
+  PERSON_ERROR_TEXT,
+  personBody,
+  personName,
+  type PersonCandidate,
+  type PersonChoice
+} from './persons';
 import { ACCOUNT_ACTION_NAMES, ACCOUNT_ACTION_SPECS, type AccountActionName, PERMISSION_OVERRIDE_SPECS, ROLE_ASSIGNMENT_SPECS } from './accountActions';
 import EffectivePermissions, { PermissionSources } from './EffectivePermissions';
 import { describeFailure, loadFailureText, openCallText, syncRejectionText, type Flow } from './errorText';
@@ -52,8 +65,8 @@ function ActionButton({ hintId, label, ariaLabel, blocked, busy, onClick }: {
  * Welche Aktion erlaubt ist, entscheidet die API (`role_actions`); nicht erlaubte Aktionen bleiben sichtbar und
  * deaktiviert, mit Begruendung. Jede Antwort der API ist die neue Sicht; nach einem Fehler wird sie neu geladen.
  * Einzelrechte (Ticket #36) folgen demselben Muster ueber `permission_actions`: ein Abschnitt mit allen Katalogrechten,
- * je Recht die eine moegliche Aktion (gewaehren, entziehen, zuruecksetzen). Der letzte aktive Schuladmin (Ticket #35,
- * `last_admin`) kommt als gesperrte Aktion mit Begruendung in `role_actions`.
+ * je Recht die eine moegliche Aktion (gewaehren, entziehen, zuruecksetzen). Die Sonderregel zu Schuladmin und Admin (Ticket #98,
+ * `schuladmin_protected`, `schuladmin_required`) kommt als gesperrte Aktion mit Begruendung in `role_actions` und `account_actions`.
  * Konto deaktivieren (Ticket #41): „Deaktivieren …“ mit Bestaetigungsdialog; ob die Aktion erlaubt ist, sagt die API in
  * `account_actions` (auch das Recht `accounts.deactivate` und die Regeln), sonst bleibt sie gesperrt sichtbar.
  * Reaktivierung (Ticket #43): bei einem deaktivierten Konto steht im Abschnitt „Konto“ „Reaktivieren“ (Aktion `reactivate`,
@@ -68,6 +81,9 @@ function ActionButton({ hintId, label, ariaLabel, blocked, busy, onClick }: {
  * Abgleich mit dem Anmeldedienst (Tickets #42, #47): ist ein Aufruf dort noch offen (`open_calls`, z. B. die Deaktivierung), steht im
  * Abschnitt „Konto“ je offenem Aufruf ein Satz mit dem Grund der Ablehnung und einmal „Abgleich wiederholen“ (Aktion
  * `resync_login`, holt alle nach; gesperrt sichtbar ohne Recht).
+ * Person (Ticket #99): Die Ansicht nennt die Person des Kontos und bietet „Auf andere Person umhängen …“ an (`person_action`, gesperrt
+ * sichtbar mit Begründung): eine vorhandene Person wählen oder eine neue anlegen, mit Dublettenhinweis und Bestätigung, weil dabei alle
+ * Sitzungen des Kontos enden. Ein Lösen ohne neue Person gibt es nicht.
  */
 export default function AccountDetail({ apiClient, accountId, rights, onBack }: Props) {
   const [access, setAccess] = useState<AccountAccess | null>(null);
@@ -76,6 +92,10 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<AccountActionName | null>(null);
+  const [relinking, setRelinking] = useState(false);
+  const [newPerson, setNewPerson] = useState<PersonChoice | null>(null);
+  const [confirmRelink, setConfirmRelink] = useState<PersonChoice | null>(null);
+  const [duplicates, setDuplicates] = useState<PersonCandidate[] | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -124,6 +144,32 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
   const runAccountAction = (name: AccountActionName) => {
     const spec = ACCOUNT_ACTION_SPECS[name];
     return perform(name, () => post(spec.path), spec.done);
+  };
+
+  /** Hängt das Konto auf die gewählte Person um; bei einem Dublettenhinweis wartet die Ansicht auf die Entscheidung. */
+  const relink = async (choice: PersonChoice) => {
+    setBusy(true);
+    setNotice(null);
+    setError(null);
+    setDuplicates(null);
+    try {
+      const data = await post('person', personBody(choice));
+      setAccess(data);
+      setRelinking(false);
+      setNewPerson(null);
+      setNotice(`Das Konto gehört jetzt zu ${personName(data.account.person)}. Alle Sitzungen des Kontos sind beendet.`);
+    } catch (err) {
+      const candidates = duplicateCandidates(err);
+      if (candidates !== null) {
+        setDuplicates(candidates);
+      } else {
+        const code = errorCode(err);
+        setError((code !== undefined && PERSON_ERROR_TEXT[code]) || describeFailure(err, 'assign'));
+        await load();
+      }
+    } finally {
+      setBusy(false);
+    }
   };
 
   const back = <Button variant="secondary" onClick={onBack}>Zurück zur Kontenliste</Button>;
@@ -176,6 +222,55 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
   const openCalls = access.account.open_calls ?? NO_OPEN_CALLS;
   const accountName = access.account.email ?? access.account.login_name;
   const dialog = confirming ? ACCOUNT_ACTION_SPECS[confirming].confirm : undefined;
+  const person = access.account.person;
+  const personAction = access.person_action;
+
+  const personSection = (
+    <section aria-label="Person">
+      <h2>Person</h2>
+      <p>{person ? personName(person) : 'Ohne Person (technisches Schuladmin-Konto)'}</p>
+      {personAction && !relinking && (
+        <ActionButton
+          hintId="person-hint"
+          label="Auf andere Person umhängen …"
+          blocked={blockedReason(personAction)}
+          busy={busy}
+          onClick={() => setRelinking(true)}
+        />
+      )}
+      {relinking && (
+        <>
+          <p>Wählen Sie die richtige Person für dieses Konto. Rollen und Rechte bleiben, alle Sitzungen des Kontos enden sofort.</p>
+          <PersonPicker apiClient={apiClient} idPrefix="relink" value={newPerson} onChange={setNewPerson} busy={busy} />
+          <p>
+            <Button variant="secondary" disabled={busy || !isCompleteChoice(newPerson)} onClick={() => isCompleteChoice(newPerson) && setConfirmRelink(newPerson)}>
+              Umhängen …
+            </Button>{' '}
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setRelinking(false);
+                setNewPerson(null);
+                setDuplicates(null);
+              }}
+            >
+              Abbrechen
+            </Button>
+          </p>
+        </>
+      )}
+      {duplicates && newPerson?.kind === 'new' && (
+        <DuplicateHint
+          candidates={duplicates}
+          busy={busy}
+          onTakeExisting={(existing) => void relink({ kind: 'existing', person: existing })}
+          onCreateAnyway={() => void relink({ ...newPerson, allowDuplicate: true })}
+          onCancel={() => setDuplicates(null)}
+        />
+      )}
+    </section>
+  );
 
   /** Ein Abschnitt unter „Konto“ je Aktion ({@link ACCOUNT_ACTION_SPECS}): nur, wenn die API die Aktion anbietet, ausser bei `alwaysShown`. */
   const accountActionSection = (name: AccountActionName) => {
@@ -236,7 +331,7 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
   return (
     <main className="content">
       <p>{back}</p>
-      <h1>{access.account.email ?? access.account.login_name}</h1>
+      <h1>{person ? `${personName(person)} (${accountName})` : accountName}</h1>
       <p>
         Anmeldename {access.account.login_name} · {statusLabel(access.account.status, access.account.inactive_since)}
         {openCalls.length > 0 ? ` (${SYNC_PENDING_LABEL})` : ''} · Erfordert MFA:{' '}
@@ -244,6 +339,22 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
       </p>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
+      <Card>{personSection}</Card>
+      <ConfirmDialog
+        open={confirmRelink !== null}
+        title={confirmRelink ? `Konto auf ${choiceName(confirmRelink)} umhängen?` : ''}
+        description="Alle Sitzungen des Kontos enden sofort; danach meldet sich die Person neu an. Rollen und Rechte bleiben unverändert."
+        confirmText="Umhängen"
+        variant="danger"
+        onConfirm={() => {
+          const choice = confirmRelink;
+          setConfirmRelink(null);
+          if (choice) {
+            void relink(choice);
+          }
+        }}
+        onCancel={() => setConfirmRelink(null)}
+      />
       <Card>
         <section aria-label="Konto">
           <h2>Konto</h2>
@@ -288,7 +399,7 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
         <Card>
           <section aria-label="Einzelrechte">
             <h2>Einzelrechte</h2>
-            <p>Einzelrechte gelten zusätzlich zu den Rollen oder entziehen ein Recht trotz Rolle. Konten mit der Rolle Schuladmin oder Schüler/in haben keine.</p>
+            <p>Einzelrechte gelten zusätzlich zu den Rollen oder entziehen ein Recht trotz Rolle. Konten mit der Rolle Schuladmin, Admin oder Schüler/in haben keine.</p>
             <table>
               <thead>
                 <tr>

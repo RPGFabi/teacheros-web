@@ -1,12 +1,14 @@
 import type { Me } from '../account/AccountPage';
 import { ADMINISTRATION_PERMISSIONS, hasPermission } from '../account/permissions';
 import { isModuleActive, type ModuleId } from './modules';
+import type { WorkspaceId } from './navigation';
 
-export type PortalId = 'teacher' | 'teaching' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'students' | 'account';
+export type PortalId = 'operations' | 'teacher' | 'teaching' | 'admin' | 'accounts' | 'roles' | 'school-years' | 'classes' | 'subjects' | 'school-settings' | 'teaching-groups' | 'students' | 'inventory' | 'account' | 'timetable' | 'planning' | 'classbook' | 'gradebook' | 'messages' | 'forms' | 'calendar' | 'ice' | 'office';
 
 export interface Portal {
   id: PortalId;
   label: string;
+  mobileLabel?: string;
   path: string;
   description: string;
   /** Recht aus GET /api/me, das fuer den Menuepunkt noetig ist; ohne Angabe sieht ihn jedes Konto. */
@@ -15,6 +17,9 @@ export interface Portal {
   requiresAny?: string[];
   /** Modul, zu dem der Menuepunkt gehoert; ohne Angabe `core` (immer aktiv). Inaktive Module sind ausgeblendet. */
   module?: ModuleId;
+  /** Vorbereitete Navigation ohne Fachfunktionen oder API-Aufrufe. */
+  prepared?: boolean;
+  workspaces?: WorkspaceId[];
 }
 
 /**
@@ -33,10 +38,15 @@ export function visiblePortals(me: Me | null, list: Portal[] = portals): Portal[
 // Portale laut Source of Truth 17.11. Dazu kommt "Mein Konto" fuer jedes angemeldete Konto.
 export const portals: Portal[] = [
   {
+    id: 'operations', label: 'Betriebshinweise', path: '#/betrieb',
+    description: 'Offene Abgleiche mit dem Anmeldedienst.', requires: 'operations.view'
+  },
+  {
     id: 'teacher',
     label: 'Lehrkräfteportal',
     path: '#/lehrkraefte',
-    description: 'Unterricht, Bewertung und Planung für Lehrkräfte.'
+    description: 'Unterricht, Bewertung und Planung für Lehrkräfte.',
+    requires: 'teaching.view'
   },
   {
     id: 'teaching',
@@ -49,7 +59,8 @@ export const portals: Portal[] = [
     id: 'admin',
     label: 'Verwaltungsportal',
     path: '#/verwaltung',
-    description: 'Stammdaten, Schuljahre und Organisation für die Schulverwaltung.'
+    description: 'Stammdaten, Schuljahre und Organisation für die Schulverwaltung.',
+    requiresAny: ['operations.view', 'accounts.view', ...ADMINISTRATION_PERMISSIONS, 'school_years.view', 'classes.view', 'subjects.view', 'school_settings.manage', 'teaching_groups.view', 'students.view']
   },
   {
     id: 'accounts',
@@ -108,9 +119,39 @@ export const portals: Portal[] = [
     requires: 'students.view'
   },
   {
+    id: 'inventory',
+    label: 'Inventar und Einkauf',
+    mobileLabel: 'Inventar',
+    path: '#/inventar',
+    description: 'Inventar der Schule und Einkauf der Fachschaften (ein Modul).',
+    requiresAny: ['inventory.view', 'inventory.manage'],
+    module: 'inventory'
+  },
+  {
     id: 'account',
     label: 'Mein Konto',
     path: '#/konto',
     description: 'Ihre Kontodaten und Abmeldung.'
   }
 ];
+
+/** Die Vorbereitung zeigt ausschließlich einen Hinweis, keine Beispieldaten oder fachlichen Aktionen.
+ * Das vorhandene Recht öffnet nur diese Vorschau. Die Fachmodule ergänzen bei ihrer Umsetzung ihre eigenen Rechte.
+ */
+export const preparedPortals: Portal[] = [
+  { id: 'timetable', label: 'Stundenplan', path: '#/stundenplan', description: 'Ihr persönlicher Stundenplan.', module: 'planner', requires: 'teaching.view', workspaces: ['teacher'], prepared: true },
+  { id: 'planning', label: 'Stundenplanung', mobileLabel: 'Planung', path: '#/stundenplanung', description: 'Stunden- und Vertretungsplanung der Schule.', module: 'planner', requires: 'school_settings.manage', workspaces: ['admin'], prepared: true },
+  { id: 'classbook', label: 'Klassenbuch', path: '#/klassenbuch', description: 'Unterricht dokumentieren und Anwesenheit erfassen.', module: 'class', requires: 'teaching.view', workspaces: ['teacher'], prepared: true },
+  { id: 'gradebook', label: 'Notenbuch', path: '#/notenbuch', description: 'Leistungsbewertung und Rückmeldungen.', module: 'grade', requires: 'teaching.view', workspaces: ['teacher'], prepared: true },
+  { id: 'ice', label: 'ICE', path: '#/ice', description: 'Private pädagogische Beobachtungen.', module: 'observe', requires: 'teaching.view', workspaces: ['teacher'], prepared: true },
+  { id: 'messages', label: 'Nachrichten', path: '#/nachrichten', description: 'Schulische Kommunikation.', module: 'connect', requires: 'teaching.view', workspaces: ['teacher'], prepared: true },
+  { id: 'forms', label: 'Formulare', path: '#/formulare', description: 'Formulare und Rückmeldungen.', module: 'forms', requires: 'teaching.view', workspaces: ['teacher'], prepared: true },
+  { id: 'calendar', label: 'Kalender', path: '#/kalender', description: 'Unterrichtstermine und schulische Planung.', module: 'planner', requires: 'teaching.view', workspaces: ['teacher'], prepared: true },
+  { id: 'office', label: 'Sekretariat', path: '#/sekretariat', description: 'Abwesenheiten und schulische Vorgänge.', module: 'attendance', requires: 'students.view', workspaces: ['admin'], prepared: true },
+];
+
+export const allPortals = [...portals, ...preparedPortals];
+
+export function portalFromHash(hash: string): PortalId | 'more' | undefined {
+  return hash === '#/mehr' ? 'more' : allPortals.find((p) => p.path === hash)?.id;
+}

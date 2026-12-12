@@ -1,0 +1,160 @@
+/*
+ * Pultwerk-Design-Tokens: die einzige Stelle fuer Farben, Schrift, Abstaende, Radien und Schatten.
+ *
+ * Quelle der hellen Werte: Figma-Export "Konzept_Pultwerk_Gemeinsam_Export_11_12_2026" (Seite
+ * "Pultwerk - Interaktiver Prototyp V2"). Der Export hat keine benannten Styles oder Variablen;
+ * die Werte sind die dort durchgaengig verwendeten Fuellungen, Schriftschnitte, Abstaende und Radien.
+ * Abweichungen vom Export, damit WCAG AA erfuellt ist:
+ *   - --pw-color-border-control ist kraeftiger als der Kartenrand (#e7e5ef hat nur 1,25:1, Felder brauchen 3:1).
+ *   - --pw-color-danger fehlt im Design und ist ergaenzt.
+ * Das Design hat keine dunkle Variante; der dunkle Satz ist daraus abgeleitet (gleiche Rollen, Kontraste
+ * geprueft in design/tokens.test.ts).
+ *
+ * Komponenten lesen nur Variablen. @hoelzle/react-ui liest die --color-*-Tokens; ihre Zuordnung auf
+ * Pultwerk steht unten. ThemeProvider (main.tsx) setzt data-theme auf <html>.
+ */
+
+:root {
+  /* Farben */
+  --pw-color-brand: #5538cd;
+  --pw-color-primary: #5538cd;
+  --pw-color-primary-hover: #4a2fb8;
+  --pw-color-on-primary: #ffffff;
+  --pw-color-primary-soft: #efeafe;
+  --pw-color-bg: #f7f7fb;
+  --pw-color-surface: #ffffff;
+  --pw-color-text: #1a1631;
+  --pw-color-text-muted: #625f77;
+  --pw-color-text-disabled: #9b98ad;
+  --pw-color-border: #e7e5ef;
+  --pw-color-border-control: #8e8aa3;
+  --pw-color-placeholder: #8e8aa3;
+  --pw-color-focus: #5538cd;
+  --pw-color-success: #187852;
+  --pw-color-warning: #995405;
+  --pw-color-danger: #b42318;
+  --pw-color-info: #4f45e5;
+  --pw-color-accent: #8a4c26;
+  --pw-color-backdrop: rgba(26, 22, 49, 0.45);
+
+  /* Schatten (Overlay im Export: 0 8 20, #1a1233 16 %) */
+  --pw-shadow-soft: 0 1px 2px rgba(26, 18, 51, 0.06);
+  --pw-shadow-card: 0 4px 12px rgba(26, 18, 51, 0.08);
+  --pw-shadow-overlay: 0 8px 20px rgba(26, 18, 51, 0.16);
+
+  /* Schrift: Inter (ohne eingebettete Schriftdatei; Systemschrift als Rueckfall) */
+  --pw-font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --pw-font-size-xs: 11px;
+  --pw-font-size-sm: 12px;
+  --pw-font-size-md: 13px;
+  --pw-font-size-base: 14px;
+  --pw-font-size-lg: 19px;
+  --pw-font-size-xl: 23px;
+  --pw-font-size-2xl: 28px;
+  --pw-font-weight-regular: 400;
+  --pw-font-weight-medium: 500;
+  --pw-font-weight-semibold: 600;
+  --pw-font-weight-bold: 700;
+  --pw-line-height-tight: 1.23;
+  --pw-line-height-text: 1.5;
+
+  /* Abstaende */
+  --pw-space-2xs: 2px;
+  --pw-space-xs: 4px;
+  --pw-space-sm: 8px;
+  --pw-space-md: 12px;
+  --pw-space-lg: 16px;
+  --pw-space-xl: 24px;
+  --pw-space-2xl: 48px;
+
+  /* Radien */
+  --pw-radius-sm: 5px;
+  --pw-radius-md: 8px;
+  --pw-radius-lg: 10px;
+  --pw-radius-xl: 16px;
+  --pw-radius-pill: 999px;
+}
+
+[data-theme='dark'] {
+  /* Die weiße Bildmarke behält auch dunkel ihren kontrastreichen violetten Hintergrund. */
+  --pw-color-brand: #5538cd;
+  --pw-color-primary: #a898fa;
+  --pw-color-primary-hover: #bdb1fc;
+  --pw-color-on-primary: #131120;
+  --pw-color-primary-soft: #2a2450;
+  --pw-color-bg: #131120;
+  --pw-color-surface: #1c192d;
+  --pw-color-text: #eceaf6;
+  --pw-color-text-muted: #b2aec6;
+  --pw-color-text-disabled: #6f6a86;
+  --pw-color-border: #312c48;
+  --pw-color-border-control: #77728f;
+  --pw-color-placeholder: #8f8aa8;
+  --pw-color-focus: #a898fa;
+  --pw-color-success: #5fd3a0;
+  --pw-color-warning: #f2b450;
+  --pw-color-danger: #ff8f84;
+  --pw-color-info: #a7a9ff;
+  --pw-color-accent: #e3a77c;
+  --pw-color-backdrop: rgba(6, 5, 14, 0.7);
+
+  --pw-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --pw-shadow-card: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --pw-shadow-overlay: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+/*
+ * Zuordnung auf @hoelzle/react-ui. Der Selektor schlaegt dessen eigenen [data-theme="dark"]-Satz,
+ * damit in beiden Modi Pultwerk gilt.
+ */
+:root,
+:root[data-theme] {
+  --color-primary: var(--pw-color-primary);
+  --color-primary-hover: var(--pw-color-primary-hover);
+  --color-accent: var(--pw-color-accent);
+
+  --color-bg: var(--pw-color-bg);
+  --color-bg-soft: var(--pw-color-primary-soft);
+  --color-surface: var(--pw-color-surface);
+  --color-surface-dark: var(--pw-color-text);
+
+  --color-text: var(--pw-color-text);
+  --color-text-muted: var(--pw-color-text-muted);
+  --color-text-disabled: var(--pw-color-text-disabled);
+  --color-text-inverted: var(--pw-color-on-primary);
+
+  --color-border-soft: var(--pw-color-border);
+
+  --color-input-bg: var(--pw-color-surface);
+  --color-input-border: var(--pw-color-border-control);
+  --color-input-border-focus: var(--pw-color-focus);
+  --color-input-text: var(--pw-color-text);
+  --color-input-placeholder: var(--pw-color-placeholder);
+
+  --color-success: var(--pw-color-success);
+  --color-warning: var(--pw-color-warning);
+  --color-danger: var(--pw-color-danger);
+
+  --color-focus-ring: var(--pw-color-focus);
+  --color-backdrop: var(--pw-color-backdrop);
+
+  --radius-sm: var(--pw-radius-sm);
+  --radius-md: var(--pw-radius-md);
+  --radius-lg: var(--pw-radius-lg);
+  --radius-pill: var(--pw-radius-pill);
+
+  --space-xs: var(--pw-space-xs);
+  --space-sm: var(--pw-space-sm);
+  --space-md: var(--pw-space-lg);
+  --space-xl: var(--pw-space-xl);
+
+  --shadow-soft: var(--pw-shadow-soft);
+  --shadow-card: var(--pw-shadow-card);
+  --shadow-modal: var(--pw-shadow-overlay);
+
+  --font-size-xs: var(--pw-font-size-xs);
+  --font-size-sm: var(--pw-font-size-md);
+  --font-size-md: var(--pw-font-size-base);
+  --font-size-lg: var(--pw-font-size-lg);
+  --font-size-xl: var(--pw-font-size-2xl);
+}

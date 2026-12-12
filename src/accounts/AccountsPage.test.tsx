@@ -14,6 +14,15 @@ const INACTIVE = { id: '33333333-3333-4333-8333-333333333333', email: null, logi
 
 const list = (...accounts: unknown[]) => ({ 'GET /api/accounts': { data: { accounts } } });
 
+/** Waehlt im Einladungsformular „Neue Person“ und gibt ihren Namen ein (Pflicht, Ticket #99). */
+async function enterNewPerson(first = 'Nora', last = 'Neu') {
+  await userEvent.click(screen.getByRole('button', { name: 'Neue Person' }));
+  if (first) await userEvent.type(screen.getByLabelText('Vorname'), first);
+  if (last) await userEvent.type(screen.getByLabelText('Nachname'), last);
+}
+
+const NEW_PERSON = { person: { first_name: 'Nora', last_name: 'Neu' } };
+
 describe('Konten: Liste', () => {
   it('zeigt waehrend des Ladens einen Hinweis und danach E-Mail, Anmeldename, Status und Eingeladen-am', async () => {
     const { client } = fakeClient(list(ADMIN, INVITED, INACTIVE));
@@ -82,6 +91,7 @@ describe('Konten: Einladen', () => {
     await screen.findByText('admin@schule.test', { selector: 'td' });
     await userEvent.type(screen.getByLabelText('E-Mail (optional)'), email);
     if (loginName) await userEvent.type(screen.getByLabelText('Anmeldename (optional)'), loginName);
+    await enterNewPerson();
     await userEvent.click(screen.getByRole('button', { name: 'Einladen' }));
   }
 
@@ -98,7 +108,7 @@ describe('Konten: Einladen', () => {
     await invite(client, 'neu@schule.test', 'max.muster');
 
     expect(await screen.findByRole('status')).toHaveTextContent('Einladung an neu@schule.test gesendet');
-    expect(calls.find((c) => c.method === 'POST')?.data).toEqual({ email: 'neu@schule.test', login_name: 'max.muster' });
+    expect(calls.find((c) => c.method === 'POST')?.data).toEqual({ email: 'neu@schule.test', login_name: 'max.muster', ...NEW_PERSON });
     expect(await screen.findByText('max.muster', { selector: 'td' })).toBeInTheDocument();
     expect(screen.getByLabelText('E-Mail (optional)')).toHaveValue('');
   });
@@ -109,16 +119,20 @@ describe('Konten: Einladen', () => {
     await invite(client, 'neu@schule.test');
 
     await screen.findByRole('status');
-    expect(calls.find((c) => c.method === 'POST')?.data).toEqual({ email: 'neu@schule.test' });
+    expect(calls.find((c) => c.method === 'POST')?.data).toEqual({ email: 'neu@schule.test', ...NEW_PERSON });
   });
 
-  it('verlangt E-Mail oder Anmeldename: ohne beides ist Einladen gesperrt', async () => {
+  it('verlangt E-Mail oder Anmeldename und eine Person: ohne beides ist Einladen gesperrt', async () => {
     const { client } = fakeClient(list(ADMIN));
     render(<AccountsPage apiClient={client} rights={rights('invite')} />);
     await screen.findByText('admin@schule.test', { selector: 'td' });
 
     expect(screen.getByRole('button', { name: 'Einladen' })).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Anmeldename (optional)'), 'nur-name');
+    expect(screen.getByRole('button', { name: 'Einladen' })).toBeDisabled();
+    await enterNewPerson('Nora', '');
+    expect(screen.getByRole('button', { name: 'Einladen' })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('Nachname'), 'Neu');
     expect(screen.getByRole('button', { name: 'Einladen' })).toBeEnabled();
   });
 
@@ -178,6 +192,21 @@ describe('Konten: Erneut einladen', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Dieses Konto ist schon aktiv');
   });
+
+  it.each([
+    ['schuladmin_protected', 409, 'nur der Betreiber auf dem Server'],
+    ['schuladmin_required', 403, 'nur der Schuladmin']
+  ])('erklaert %s beim erneuten Einladen von Schuladmin oder Admin', async (code, status, text) => {
+    const { client } = fakeClient({
+      ...list(INVITED),
+      [`POST /api/accounts/${INVITED.id}/reinvite`]: { status, data: { error: 'x', code } }
+    });
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Erneut einladen/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
 });
 
 describe('Konten: Einladung per Anmeldename mit Einladungskarte', () => {
@@ -190,6 +219,7 @@ describe('Konten: Einladung per Anmeldename mit Einladungskarte', () => {
     renderPage(client);
     await screen.findByText('admin@schule.test', { selector: 'td' });
     await userEvent.type(screen.getByLabelText('Anmeldename (optional)'), 'schueler.eins');
+    await enterNewPerson();
     await userEvent.click(screen.getByRole('button', { name: 'Einladen' }));
   }
 
@@ -199,7 +229,7 @@ describe('Konten: Einladung per Anmeldename mit Einladungskarte', () => {
     await invitePupil(client);
 
     const card = await screen.findByRole('article');
-    expect(calls.find((c) => c.method === 'POST')?.data).toEqual({ login_name: 'schueler.eins' });
+    expect(calls.find((c) => c.method === 'POST')?.data).toEqual({ login_name: 'schueler.eins', ...NEW_PERSON });
     expect(within(card).getByText(CODE)).toBeInTheDocument();
     expect(within(card).getByText('schueler.eins')).toBeInTheDocument();
     expect(within(card).getByText('Goethe-Schule')).toBeInTheDocument();
@@ -280,6 +310,7 @@ describe('Konten: Einladung per Anmeldename mit Einladungskarte', () => {
     renderPage(client);
     await screen.findByText('admin@schule.test', { selector: 'td' });
     await userEvent.type(screen.getByLabelText('E-Mail (optional)'), 'neu@schule.test');
+    await enterNewPerson();
     await userEvent.click(screen.getByRole('button', { name: 'Einladen' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Einladung an neu@schule.test gesendet.');

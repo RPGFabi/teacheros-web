@@ -5,8 +5,10 @@ import { errorCode } from '../api/errors';
 import type { InvitationCardData } from '../invitation/InvitationCards';
 import AccountDetail from './AccountDetail';
 import AccountList, { type AccountRow } from './AccountList';
+import DuplicateHint from './DuplicateHint';
 import InvitationCardPanel from './InvitationCardPanel';
 import InvitationForm from './InvitationForm';
+import { choiceName, duplicateCandidates, PERSON_ERROR_TEXT, personBody, type PersonCandidate, type PersonChoice } from './persons';
 import type { AccountViewerRights } from './viewerRights';
 import { appEnv } from '../config/env';
 
@@ -42,8 +44,20 @@ const ERROR_TEXT: Record<string, string> = {
   account_disabled: 'Dieses Konto ist deaktiviert und kann nicht eingeladen werden.',
   invalid_request: 'Die Anfrage wurde abgelehnt. Bitte prüfen Sie Ihre Angaben.',
   forbidden: 'Dafür fehlt Ihnen das erforderliche Recht.',
-  auth_unavailable: 'Der Anmeldedienst ist gerade nicht erreichbar. Es wurde nichts angelegt; bitte versuchen Sie es gleich noch einmal.'
+  schuladmin_protected: 'Das Schuladmin-Konto lädt nur der Betreiber auf dem Server neu ein.',
+  schuladmin_required: 'Konten mit der Rolle Admin lädt nur der Schuladmin neu ein.',
+  auth_unavailable: 'Der Anmeldedienst ist gerade nicht erreichbar. Es wurde nichts angelegt; bitte versuchen Sie es gleich noch einmal.',
+  ...PERSON_ERROR_TEXT
 };
+
+/** Eine Einladung, die auf die Entscheidung zum Dublettenhinweis wartet (Ticket #99). */
+interface PendingInvitation {
+  email: string;
+  loginName: string;
+  person: Extract<PersonChoice, { kind: 'new' }>;
+  clearForm: () => void;
+  candidates: PersonCandidate[];
+}
 
 function describeFailure(err: unknown): string {
   const code = errorCode(err);
@@ -69,6 +83,7 @@ export default function AccountsPage({ apiClient, rights, schoolName = appEnv.ap
   const [error, setError] = useState<string | null>(null);
   // Der Einladungscode lebt nur hier im Speicher: nach Schliessen oder der naechsten Aktion ist er weg.
   const [card, setCard] = useState<InvitationCardData | null>(null);
+  const [pending, setPending] = useState<PendingInvitation | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(false);
@@ -84,32 +99,42 @@ export default function AccountsPage({ apiClient, rights, schoolName = appEnv.ap
     void load();
   }, [load]);
 
-  async function run(action: () => Promise<string>) {
+  async function run(action: () => Promise<string>, onDuplicate?: (candidates: PersonCandidate[]) => void) {
     setBusy(true);
     setNotice(null);
     setError(null);
     setCard(null);
+    setPending(null);
     try {
       setNotice(await action());
       await load();
     } catch (err) {
-      setError(describeFailure(err));
+      const candidates = duplicateCandidates(err);
+      if (candidates !== null && onDuplicate) {
+        onDuplicate(candidates);
+      } else {
+        setError(describeFailure(err));
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  const invite = (address: string, name: string, clearForm: () => void) =>
-    void run(async () => {
-      const body = { ...(address && { email: address }), ...(name && { login_name: name }) };
-      const { data } = await apiClient.post<InvitationResponse>('/api/accounts/invitations', body);
-      clearForm();
-      if (data.invite_code) {
-        setCard(cardFor(data, data.invite_code));
-        return `Einladung für ${data.account.login_name} erstellt.`;
-      }
-      return `Einladung an ${data.account.email ?? data.account.login_name} gesendet.`;
-    });
+  const invite = (address: string, name: string, person: PersonChoice, clearForm: () => void) =>
+    void run(
+      async () => {
+        const body = { ...(address && { email: address }), ...(name && { login_name: name }), ...personBody(person) };
+        const { data } = await apiClient.post<InvitationResponse>('/api/accounts/invitations', body);
+        clearForm();
+        const who = data.account.person ? ` (${choiceName({ kind: 'existing', person: data.account.person })})` : '';
+        if (data.invite_code) {
+          setCard(cardFor(data, data.invite_code));
+          return `Einladung für ${data.account.login_name}${who} erstellt.`;
+        }
+        return `Einladung an ${data.account.email ?? data.account.login_name}${who} gesendet.`;
+      },
+      person.kind === 'new' ? (candidates) => setPending({ email: address, loginName: name, person, clearForm, candidates }) : undefined,
+    );
 
   const reinvite = (account: AccountRow) =>
     void run(async () => {
@@ -127,7 +152,16 @@ export default function AccountsPage({ apiClient, rights, schoolName = appEnv.ap
   return (
     <main className="content">
       <h1>Konten</h1>
-      {rights.invite && <InvitationForm busy={busy} onInvite={invite} />}
+      {rights.invite && <InvitationForm apiClient={apiClient} busy={busy} onInvite={invite} />}
+      {pending && (
+        <DuplicateHint
+          candidates={pending.candidates}
+          busy={busy}
+          onTakeExisting={(person) => invite(pending.email, pending.loginName, { kind: 'existing', person }, pending.clearForm)}
+          onCreateAnyway={() => invite(pending.email, pending.loginName, { ...pending.person, allowDuplicate: true }, pending.clearForm)}
+          onCancel={() => setPending(null)}
+        />
+      )}
       {notice && <p role="status">{notice}</p>}
       {card && <InvitationCardPanel card={card} schoolName={schoolName} origin={origin} onClose={() => setCard(null)} />}
       {error && <p role="alert">{error}</p>}
