@@ -7,10 +7,20 @@ import { formatDay } from '../format';
  * beide gleich lauten. Was nur eine Art betrifft (Endpunkt, Woerter), steht in ihrer {@link AssignmentConfig}.
  */
 
-/** Lehrkraft in den Ausgaben bestehender Zuordnungen: nur Kennung des Kontos und Anmeldename (Datensparsamkeit), weder E-Mail noch Kontostatus. */
+/**
+ * Lehrkraft in den Ausgaben bestehender Zuordnungen: Kennung des Kontos, Anmeldename und der Name seiner Person (Ticket #99; fehlt
+ * oder null ohne Person), weder E-Mail noch Kontostatus (Datensparsamkeit).
+ */
 export interface TeacherRef {
   id: string;
   login_name: string;
+  first_name?: string | null;
+  last_name?: string | null;
+}
+
+/** „Nachname, Vorname (Anmeldename)“, ohne Person nur der Anmeldename. */
+export function teacherName(teacher: TeacherRef): string {
+  return teacher.first_name && teacher.last_name ? `${teacher.last_name}, ${teacher.first_name} (${teacher.login_name})` : teacher.login_name;
 }
 
 /** Waehlbare Lehrkraft laut `GET /api/teacher-assignments/teachers` (Recht `teacher_assignments.manage`): ein Konto mit der Standardrolle Lehrkraft. */
@@ -102,8 +112,15 @@ export function canDelete(assignment: Pick<Assignment, 'status'>): boolean {
   return assignment.status === 'upcoming';
 }
 
-/** Eintrag der Auswahl im Formular: Anmeldename, mit E-Mail, wenn bekannt (die Auswahl sehen nur Verwaltende). */
+/**
+ * Eintrag der Auswahl im Formular: Name der Person, wenn bekannt (Ticket #99), dann Anmeldename, mit E-Mail, wenn bekannt (die Auswahl
+ * sehen nur Verwaltende).
+ */
 export function teacherLabel(teacher: Teacher): string {
+  const account = teacher.email ? `${teacher.login_name}, ${teacher.email}` : teacher.login_name;
+  if (teacher.first_name && teacher.last_name) {
+    return `${teacher.last_name}, ${teacher.first_name} (${account})`;
+  }
   return teacher.email ? `${teacher.login_name} (${teacher.email})` : teacher.login_name;
 }
 
