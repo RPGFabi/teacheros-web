@@ -5,6 +5,7 @@ import { errorCode } from '../api/errors';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
 import { periodText, studentsEndpoint, TEACHING_ENDPOINT, type StudentList, type TeachingOverview, type TeachingTarget } from './teaching';
+import './teaching.css';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -16,6 +17,15 @@ const archivedChip = (archived: boolean) =>
       {' '}<Chip variant="neutral">archiviert</Chip>
     </>
   ) : null;
+
+/** Pfeil am Kartenrand wie in den Frames; der Name bleibt die ausgeschriebene Aktion, die Klickfläche die ganze Karte. */
+function OpenButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="row-open" aria-label={label} onClick={onClick}>
+      <span className="row-open__chevron" aria-hidden="true">›</span>
+    </button>
+  );
+}
 
 /**
  * „Mein Unterricht“ (Ticket #20; Glossar: Unterrichtszugang): die heute gültigen Klassenleitungen und Fachgruppen-Zuordnungen
@@ -61,13 +71,13 @@ export default function TeachingPage({ apiClient }: Props) {
       {!loadError && overview === null && <p>Ihr Unterricht wird geladen …</p>}
       {!loadError && overview !== null && (
         <>
-          <p>Stand {formatDay(overview.on)}: Sie sehen nur, was Ihnen heute zugeordnet ist.</p>
-          <h2>Klassenleitung</h2>
-          <Card>
+          <p className="teaching-meta">Stand {formatDay(overview.on)}: Sie sehen nur, was Ihnen heute zugeordnet ist.</p>
+          <section className="teaching-section" aria-labelledby="teaching-classes">
+            <h2 id="teaching-classes">Klassenleitung</h2>
             {overview.class_leaderships.length === 0 ? (
-              <p>Sie leiten heute keine Klasse.</p>
+              <p className="row-card-empty">Sie leiten heute keine Klasse.</p>
             ) : (
-              <table className="responsive-table">
+              <table className="row-cards">
                 <thead>
                   <tr>
                     <th scope="col">Klasse</th>
@@ -78,30 +88,31 @@ export default function TeachingPage({ apiClient }: Props) {
                 </thead>
                 <tbody>
                   {overview.class_leaderships.map((l) => (
-                    <tr key={l.class.id}>
+                    <tr key={l.class.id} className="row-card--action">
                       <th scope="row">
                         {l.class.name}
                         {archivedChip(l.class.archived)}
                       </th>
-                      <td data-label="Schuljahr">{l.class.school_year.name}</td>
-                      <td data-label="Zeitraum">{periodText(l)}</td>
-                      <td data-label="Schüler/innen">
-                        <Button variant="secondary" onClick={() => open({ kind: 'class', id: l.class.id, label: `die Klasse ${l.class.name}` })}>
-                          Schüler/innen der Klasse {l.class.name}
-                        </Button>
+                      <td>Schuljahr {l.class.school_year.name}</td>
+                      <td>{periodText(l)}</td>
+                      <td className="row-action">
+                        <OpenButton
+                          label={`Schüler/innen der Klasse ${l.class.name}`}
+                          onClick={() => open({ kind: 'class', id: l.class.id, label: `die Klasse ${l.class.name}` })}
+                        />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-          </Card>
-          <h2>Fachgruppen</h2>
-          <Card>
+          </section>
+          <section className="teaching-section" aria-labelledby="teaching-groups">
+            <h2 id="teaching-groups">Fachgruppen</h2>
             {overview.teaching_groups.length === 0 ? (
-              <p>Sie sind heute keiner Fachgruppe zugeordnet.</p>
+              <p className="row-card-empty">Sie sind heute keiner Fachgruppe zugeordnet.</p>
             ) : (
-              <table className="responsive-table">
+              <table className="row-cards">
                 <thead>
                   <tr>
                     <th scope="col">Fachgruppe</th>
@@ -113,25 +124,26 @@ export default function TeachingPage({ apiClient }: Props) {
                 </thead>
                 <tbody>
                   {overview.teaching_groups.map((a) => (
-                    <tr key={a.teaching_group.id}>
+                    <tr key={a.teaching_group.id} className="row-card--action">
                       <th scope="row">
                         {a.teaching_group.name} ({a.teaching_group.subject.code})
                         {archivedChip(a.teaching_group.archived)}
                       </th>
-                      <td data-label="Klassen">{a.teaching_group.classes.map((c) => c.name).join(', ') || '–'}</td>
-                      <td data-label="Schuljahr">{a.teaching_group.school_year.name}</td>
-                      <td data-label="Zeitraum">{periodText(a)}</td>
-                      <td data-label="Schüler/innen">
-                        <Button variant="secondary" onClick={() => open({ kind: 'teaching-group', id: a.teaching_group.id, label: `die Fachgruppe ${a.teaching_group.name}` })}>
-                          Schüler/innen der Fachgruppe {a.teaching_group.name}
-                        </Button>
+                      <td>{a.teaching_group.classes.map((c) => c.name).join(', ') || '–'}</td>
+                      <td>Schuljahr {a.teaching_group.school_year.name}</td>
+                      <td>{periodText(a)}</td>
+                      <td className="row-action">
+                        <OpenButton
+                          label={`Schüler/innen der Fachgruppe ${a.teaching_group.name}`}
+                          onClick={() => open({ kind: 'teaching-group', id: a.teaching_group.id, label: `die Fachgruppe ${a.teaching_group.name}` })}
+                        />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-          </Card>
+          </section>
         </>
       )}
     </main>
@@ -166,41 +178,43 @@ function StudentsView({ apiClient, target, onBack, onGone }: StudentsViewProps) 
 
   return (
     <main className="content">
-      <Button variant="secondary" onClick={onBack}>Zurück</Button>
+      <button type="button" className="back-button" onClick={onBack}>
+        <span aria-hidden="true">‹</span>Zurück
+      </button>
       <h1>Schüler/innen: {title.charAt(0).toUpperCase() + title.slice(1)}</h1>
-      <Card>
-        {loadError && (
-          <>
-            <p role="alert">Die Schüler/innen konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void reload()}>Erneut laden</Button>
-          </>
-        )}
-        {!loadError && list === null && <p>Schüler/innen werden geladen …</p>}
-        {!loadError && list !== null && list.students.length === 0 && <p>Heute gehört niemand dazu.</p>}
-        {!loadError && list !== null && list.students.length > 0 && (
-          <>
-            <p>Stand {formatDay(list.on)}</p>
-            <table className="responsive-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Klasse</th>
+      {loadError && (
+        <Card>
+          <p role="alert">Die Schüler/innen konnten nicht geladen werden.</p>
+          <Button variant="secondary" onClick={() => void reload()}>Erneut laden</Button>
+        </Card>
+      )}
+      {!loadError && list === null && <p>Schüler/innen werden geladen …</p>}
+      {!loadError && list !== null && list.students.length === 0 && <p className="row-card-empty">Heute gehört niemand dazu.</p>}
+      {!loadError && list !== null && list.students.length > 0 && (
+        <>
+          <p className="teaching-meta">
+            Stand {formatDay(list.on)} · {list.students.length === 1 ? '1 Schüler/in' : `${list.students.length} Schüler/innen`}
+          </p>
+          <table className="row-cards">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Klasse</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.students.map((s) => (
+                <tr key={s.id}>
+                  <th scope="row">
+                    {s.last_name}, {s.first_name}
+                  </th>
+                  <td>{s.class ? `Klasse ${s.class.name}` : 'ohne Klasse'}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {list.students.map((s) => (
-                  <tr key={s.id}>
-                    <th scope="row">
-                      {s.last_name}, {s.first_name}
-                    </th>
-                    <td data-label="Klasse">{s.class?.name ?? '–'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-      </Card>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
     </main>
   );
 }
