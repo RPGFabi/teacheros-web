@@ -21,7 +21,7 @@ interface Props {
 }
 
 /**
- * Portal „Inventar und Einkauf“ (Ticket #86, #121, Source of Truth 17.17 und 17.19): lädt die Inventarbereiche, die das Konto sehen darf (die Verwaltung:
+ * Portal „Inventar und Einkauf“ (Ticket 86, 121, Source of Truth 17.17 und 17.19): lädt die Inventarbereiche, die das Konto sehen darf (die Verwaltung:
  * alle), und zeigt die Abschnitte aus {@link inventorySections} als Navigation. Was ein Konto in einem Bereich darf, steht je
  * Bereich in `access`; entschieden wird es in der API, hier wird nur danach ausgeblendet.
  */
