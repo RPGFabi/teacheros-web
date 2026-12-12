@@ -52,8 +52,8 @@ function ActionButton({ hintId, label, ariaLabel, blocked, busy, onClick }: {
  * Welche Aktion erlaubt ist, entscheidet die API (`role_actions`); nicht erlaubte Aktionen bleiben sichtbar und
  * deaktiviert, mit Begruendung. Jede Antwort der API ist die neue Sicht; nach einem Fehler wird sie neu geladen.
  * Einzelrechte (Ticket #36) folgen demselben Muster ueber `permission_actions`: ein Abschnitt mit allen Katalogrechten,
- * je Recht die eine moegliche Aktion (gewaehren, entziehen, zuruecksetzen). Der letzte aktive Schuladmin (Ticket #35,
- * `last_admin`) kommt als gesperrte Aktion mit Begruendung in `role_actions`.
+ * je Recht die eine moegliche Aktion (gewaehren, entziehen, zuruecksetzen). Die Sonderregel zu Schuladmin und Admin (Ticket #98,
+ * `schuladmin_protected`, `schuladmin_required`) kommt als gesperrte Aktion mit Begruendung in `role_actions` und `account_actions`.
  * Konto deaktivieren (Ticket #41): „Deaktivieren …“ mit Bestaetigungsdialog; ob die Aktion erlaubt ist, sagt die API in
  * `account_actions` (auch das Recht `accounts.deactivate` und die Regeln), sonst bleibt sie gesperrt sichtbar.
  * Reaktivierung (Ticket #43): bei einem deaktivierten Konto steht im Abschnitt „Konto“ „Reaktivieren“ (Aktion `reactivate`,
@@ -288,7 +288,7 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
         <Card>
           <section aria-label="Einzelrechte">
             <h2>Einzelrechte</h2>
-            <p>Einzelrechte gelten zusätzlich zu den Rollen oder entziehen ein Recht trotz Rolle. Konten mit der Rolle Schuladmin oder Schüler/in haben keine.</p>
+            <p>Einzelrechte gelten zusätzlich zu den Rollen oder entziehen ein Recht trotz Rolle. Konten mit der Rolle Schuladmin, Admin oder Schüler/in haben keine.</p>
             <table>
               <thead>
                 <tr>

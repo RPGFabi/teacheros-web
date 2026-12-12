@@ -183,29 +183,32 @@ describe('Kontodetail: Rollen vergeben und entziehen', () => {
     expect(calls.filter((c) => c.method === 'GET' && c.url.endsWith('/access'))).toHaveLength(2);
   });
 
-  it('sperrt Schuladmin entziehen beim letzten aktiven Admin mit der Begruendung der API', async () => {
-    const reason = 'Das ist der letzte aktive Schuladmin. Ernennen Sie zuerst einen weiteren Schuladmin, der sich schon angemeldet hat.';
-    const lastAdmin: AccountAccess = {
+  it('sperrt Admin entziehen fuer Nicht-Schuladmins mit der Begruendung der API', async () => {
+    const reason = 'Die Rolle Admin vergibt und entzieht nur der Schuladmin.';
+    const admin: AccountAccess = {
       ...ACCESS,
-      roles: [{ id: 'r-schuladmin', key: 'schuladmin', name: 'Schuladmin', protection: 'wildcard', requires_mfa: true }],
-      role_actions: [action('schuladmin', 'Schuladmin', { action: 'revoke', allowed: false, code: 'last_admin', reason }), action('sekretariat', 'Sekretariat')]
+      roles: [{ id: 'r-admin', key: 'admin', name: 'Admin', protection: 'wildcard', requires_mfa: true }],
+      role_actions: [action('admin', 'Admin', { action: 'revoke', allowed: false, code: 'schuladmin_required', reason }), action('sekretariat', 'Sekretariat')]
     };
-    mount({ [path]: { data: lastAdmin } });
+    mount({ [path]: { data: admin } });
 
-    const button = await screen.findByRole('button', { name: 'Rolle entziehen: Schuladmin' });
+    const button = await screen.findByRole('button', { name: 'Rolle entziehen: Admin' });
 
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(reason);
     expect(screen.getByText(reason)).toBeVisible();
   });
 
-  it('meldet last_admin beim Entziehen verstaendlich (etwa wenn ein anderer Admin schneller war) und laedt neu', async () => {
-    const { calls } = mount({ [`POST /api/accounts/${ID}/roles/r-lehrkraft/revoke`]: { status: 409, data: { error: 'x', code: 'last_admin' } } });
+  it.each([
+    ['schuladmin_required', 403, 'ändert nur der Schuladmin'],
+    ['schuladmin_protected', 409, 'stellt der Betreiber auf dem Server wieder her']
+  ])('meldet %s beim Entziehen verstaendlich und laedt neu', async (code, status, text) => {
+    const { calls } = mount({ [`POST /api/accounts/${ID}/roles/r-lehrkraft/revoke`]: { status, data: { error: 'x', code } } });
     await screen.findByRole('region', { name: 'Rollen' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Rolle entziehen: Lehrkraft' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('letzte aktive Schuladmin');
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
     expect(calls.filter((c) => c.method === 'GET' && c.url.endsWith('/access'))).toHaveLength(2);
   });
 
@@ -386,7 +389,8 @@ describe('Kontodetail: Konto deaktivieren (Ticket #41)', () => {
   it.each([
     ['self_deactivation', 409, 'nicht selbst deaktivieren'],
     ['account_not_active', 409, 'Nur aktive Konten'],
-    ['last_admin', 409, 'letzte aktive Schuladmin'],
+    ['schuladmin_required', 403, 'ändert nur der Schuladmin'],
+    ['schuladmin_protected', 409, 'Schuladmin-Konto'],
     ['permission_not_held', 403, 'nicht alle Rechte dieses Kontos'],
     ['forbidden', 403, 'Dafür fehlt Ihnen das erforderliche Recht']
   ])('uebersetzt den Fehlercode %s in einen Text, schliesst den Dialog und laedt die Sicht neu', async (code, status, text) => {

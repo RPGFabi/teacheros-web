@@ -99,7 +99,7 @@ const ERROR_TEXT: Record<string, string> = {
   forbidden: 'Dafür fehlt Ihnen das Recht „Rollen verwalten“.',
   permission_not_held: 'Sie können nur Rechte vergeben, die Sie selbst besitzen.',
   self_escalation: 'Eine Rolle, die Sie selbst innehaben, können Sie nicht erweitern.',
-  role_protected: 'Diese Rolle ist geschützt: Standardrollen lassen sich nicht löschen, Schuladmin und Schüler/in nicht bearbeiten, und das MFA-Merkmal einer Standardrolle ist fest.',
+  role_protected: 'Diese Rolle ist geschützt: Standardrollen lassen sich nicht löschen, Schuladmin, Admin und Schüler/in nicht bearbeiten, und das MFA-Merkmal einer Standardrolle ist fest.',
   role_in_use: 'Die Rolle ist noch Konten zugewiesen und lässt sich nicht löschen.',
   role_not_found: 'Diese Rolle gibt es nicht mehr. Die Liste wurde neu geladen.',
   invalid_request: 'Die Angaben wurden abgelehnt. Bitte prüfen Sie Name, Beschreibung und Rechte.'
