@@ -1,6 +1,7 @@
 import { Button } from '@hoelzle/react-ui';
 import { SYNC_PENDING_LABEL, statusLabel } from '../account/status';
 import { formatDate } from '../shared';
+import { personName, type PersonRef } from './persons';
 import type { AccountViewerRights } from './viewerRights';
 
 export interface AccountRow {
@@ -14,6 +15,8 @@ export interface AccountRow {
   inactive_since?: string | null;
   /** „Abgleich offen“: die Deaktivierung ist dem Anmeldedienst noch nicht gemeldet (Ticket #42). */
   login_sync_pending?: boolean;
+  /** Die Person des Kontos (Ticket #99); null beim Schuladmin. */
+  person?: PersonRef | null;
 }
 
 interface Props {
@@ -24,13 +27,14 @@ interface Props {
   onReinvite: (account: AccountRow) => void;
 }
 
-/** Die Kontenliste (Ticket #26): je Konto Status und, je nach Rechten, „Rollen und Rechte“ und „Erneut einladen“. */
+/** Die Kontenliste (Ticket #26): je Konto der Name seiner Person (Ticket #99; „–“ beim Schuladmin), Status und, je nach Rechten, „Rollen und Rechte“ und „Erneut einladen“. */
 export default function AccountList({ accounts, rights, busy, onOpen, onReinvite }: Props) {
   const hasActions = rights.invite || rights.viewAccess;
   return (
     <table>
       <thead>
         <tr>
+          <th scope="col">Name</th>
           <th scope="col">E-Mail</th>
           <th scope="col">Anmeldename</th>
           <th scope="col">Status</th>
@@ -41,6 +45,7 @@ export default function AccountList({ accounts, rights, busy, onOpen, onReinvite
       <tbody>
         {accounts.map((account) => (
           <tr key={account.id}>
+            <td>{personName(account.person)}</td>
             <td>{account.email ?? '–'}</td>
             <td>{account.login_name}</td>
             <td>

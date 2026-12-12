@@ -1,5 +1,6 @@
 import type { RoleProtection } from '../roles/roles';
 import type { AccountActionName } from './accountActions';
+import type { PersonRef } from './persons';
 
 /** Rollen-Aktionen an einem Konto (`role_actions[].action`, Ticket #34): vergeben oder entziehen. */
 export type RoleAssignmentAction = 'assign' | 'revoke';
@@ -86,12 +87,16 @@ export interface AccountAccess {
     /** „Abgleich offen“ (Tickets #42, #47): die offenen Aufrufe in der Reihenfolge des Nachholens; leer, wenn nichts offen ist. Fehlt ohne `accounts.view`. */
     open_calls?: OpenCall[];
     mfa_required: boolean;
+    /** Die Person des Kontos (Ticket #99); null beim Schuladmin. Fehlt ohne `accounts.view`. */
+    person?: PersonRef | null;
   };
   roles?: { id: string; key: string; name: string; protection: RoleProtection; requires_mfa: boolean }[];
   permissions?: PermissionRow[];
   role_actions?: RoleAction[];
   permission_actions?: PermissionAction[];
   account_actions: AccountAction[];
+  /** Umhängen auf eine andere Person (Ticket #99): erlaubt, sonst Code und Begründung (Recht, eigenes Konto, Schuladmin, Admin). */
+  person_action?: { allowed: boolean; code: string | null; reason: string | null };
 }
 
 /** Anzeigetext einer Herkunft. */
