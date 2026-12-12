@@ -70,7 +70,7 @@ export default function AppShell({ children, me, page, workspace, portals, onNav
   }
 
   function link(portal: Portal) {
-    return <a key={portal.id} href={portal.path} aria-current={page === portal.id ? 'page' : undefined} onClick={(event) => navigate(event, portal.id)}>{portal.mobileLabel ? <><span className="desktop-label">{portal.label}</span><span className="mobile-label">{portal.mobileLabel}</span></> : portal.id === 'students' ? <span>Schüler/<wbr />innen</span> : portal.label}</a>;
+    return <a key={portal.id} href={portal.path} aria-label={portal.label} aria-current={page === portal.id ? 'page' : undefined} onClick={(event) => navigate(event, portal.id)}>{portal.mobileLabel ? <><span className="desktop-label">{portal.label}</span><span className="mobile-label">{portal.mobileLabel}</span></> : portal.id === 'students' ? <span>Schüler/<wbr />innen</span> : portal.label}</a>;
   }
 
   return (
