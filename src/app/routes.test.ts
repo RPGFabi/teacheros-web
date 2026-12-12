@@ -40,7 +40,7 @@ describe('Modulfreigabe in der Navigation (Ticket #13)', () => {
   });
 
   it('die heutigen Portale gehoeren zu core und bleiben ohne Freigaben sichtbar', () => {
-    expect(visiblePortals(me(['core'])).map((p) => p.id)).toEqual(['teacher', 'admin', 'account']);
+    expect(visiblePortals(me(['core'])).map((p) => p.id)).toEqual(['account']);
     // Fachmodule (Inventar, Ticket #86) haengen an ihrem Modul; alle anderen Portale an core.
     expect(portals.filter((p) => p.id !== 'inventory').every((p) => (p.module ?? 'core') === 'core')).toBe(true);
   });

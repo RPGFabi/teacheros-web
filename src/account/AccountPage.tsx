@@ -6,7 +6,7 @@ import { errorCode } from '../api/errors';
 import { statusLabel } from './status';
 
 export interface Me {
-  account: { id: string; status: string; mfa_required: boolean };
+  account: { id: string; status: string; mfa_required: boolean; person?: { id: string; first_name: string; last_name: string } | null };
   /** Effektive Rechte, fertig aufgeloest von der API (nie eine Wildcard). */
   permissions: string[];
   /** Aktive Module der Schulinstanz, immer mit `core` (Ticket #13). Fehlt bei aelteren API-Staenden: dann nur `core`. */

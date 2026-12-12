@@ -1,8 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { DesignProvider } from './design/DesignProvider';
+import { render as baseRender, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import Root from './Root';
 import { fakeClient } from './test/fakeHttp';
+
+const render = (ui: ReactNode) => baseRender(ui, { wrapper: DesignProvider });
 
 const ME = {
   account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
@@ -130,7 +134,9 @@ describe('Anmeldung und Mein Konto', () => {
     await fillLogin('admin@example.test');
 
     const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
-    expect(await within(nav).findByRole('link', { name: 'Konten' })).toBeInTheDocument();
+    await userEvent.click(within(nav).getByRole('link', { name: 'Mehr' }));
+    const more = await screen.findByRole('navigation', { name: 'Weitere Bereiche' });
+    expect(await within(more).findByRole('link', { name: 'Konten' })).toBeInTheDocument();
   });
 
   it('zeigt Konten nicht fuer ein Konto ohne Rechte', async () => {
@@ -191,9 +197,11 @@ describe('Laufende Sitzung einer gesperrten Person', () => {
     });
     await fillLogin();
     const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(within(nav).getByRole('link', { name: 'Mehr' }));
+    const more = await screen.findByRole('navigation', { name: 'Weitere Bereiche' });
     locked = true;
 
-    await userEvent.click(within(nav).getByRole('link', { name: 'Konten' }));
+    await userEvent.click(within(more).getByRole('link', { name: 'Konten' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('von der Verwaltung gesperrt');
     expect(api.calls.some((c) => c.url === '/api/accounts')).toBe(true);

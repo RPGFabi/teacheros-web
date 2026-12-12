@@ -16,6 +16,7 @@
 
 :root {
   /* Farben */
+  --pw-color-brand: #5538cd;
   --pw-color-primary: #5538cd;
   --pw-color-primary-hover: #4a2fb8;
   --pw-color-on-primary: #ffffff;
@@ -75,6 +76,8 @@
 }
 
 [data-theme='dark'] {
+  /* Die weiße Bildmarke behält auch dunkel ihren kontrastreichen violetten Hintergrund. */
+  --pw-color-brand: #5538cd;
   --pw-color-primary: #a898fa;
   --pw-color-primary-hover: #bdb1fc;
   --pw-color-on-primary: #131120;
