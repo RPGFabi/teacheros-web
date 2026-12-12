@@ -4,6 +4,7 @@ import type { AxiosInstance } from 'axios';
 import { errorCode } from '../api/errors';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
+import GuardiansSection from '../guardians/GuardiansSection';
 import StudentClassesSection from './StudentClassesSection';
 import StudentLeaveSection from './StudentLeaveSection';
 import StudentTeachingGroupsSection from './StudentTeachingGroupsSection';
@@ -14,6 +15,8 @@ interface Props {
   studentId: string;
   /** Recht `students.manage` aus GET /api/me; ohne es gibt es weder Namensänderung noch Löschen. */
   canManage: boolean;
+  /** Rechte zu Erziehungsberechtigten (Ticket 100): ansehen (`guardians.view` oder `.manage`) und verwalten (`guardians.manage`). */
+  guardians?: { canView: boolean; canManage: boolean };
   onBack: () => void;
   /** Die Schüler/in wurde gelöscht; die Seite geht zur Liste zurück und zeigt die Meldung. */
   onDeleted: (message: string) => void;
@@ -31,7 +34,7 @@ const GONE = 'gone';
  * (mit Bestätigung). Ob die Schüler/in schon eine Mitgliedschaft hatte und deshalb bleibt, entscheidet allein die API
  * (`student_linked`).
  */
-export default function StudentDetail({ apiClient, studentId, canManage, onBack, onDeleted, today = deviceToday() }: Props) {
+export default function StudentDetail({ apiClient, studentId, canManage, guardians, onBack, onDeleted, today = deviceToday() }: Props) {
   const [deleting, setDeleting] = useState(false);
 
   const fetchStudent = useCallback(async (): Promise<StudentResult | typeof GONE> => {
@@ -144,13 +147,14 @@ export default function StudentDetail({ apiClient, studentId, canManage, onBack,
           />
           <StudentClassesSection key={`classes-${leavesKey}`} apiClient={apiClient} studentId={student.id} canManage={canManage} today={today} />
           <StudentTeachingGroupsSection key={`groups-${leavesKey}`} apiClient={apiClient} studentId={student.id} />
+          {guardians?.canView && <GuardiansSection apiClient={apiClient} studentId={student.id} canManage={guardians.canManage} today={today} />}
           {canManage && (
             <>
               <NameForm key={`${student.id}-${student.first_name}-${student.last_name}`} student={student} busy={busy} onSubmit={(first, last) => void save(student, first, last)} />
               <Card>
                 <h2>Löschen</h2>
                 <p>
-                  Eine versehentlich angelegte Schüler/in lässt sich endgültig löschen, solange sie noch nie einer Klasse oder Fachgruppe angehörte.
+                  Eine versehentlich angelegte Schüler/in lässt sich endgültig löschen, solange sie noch nie einer Klasse oder Fachgruppe angehörte und keine Erziehungsberechtigten oder Notfallkontakte gespeichert sind.
                 </p>
                 <Button variant="secondary" disabled={busy} onClick={() => setDeleting(true)}>Löschen</Button>
               </Card>

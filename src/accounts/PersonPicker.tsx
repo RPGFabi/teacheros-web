@@ -11,6 +11,10 @@ interface Props {
   value: PersonChoice | null;
   onChange: (choice: PersonChoice | null) => void;
   busy: boolean;
+  /** Personen mit Konto wählbar (Erziehungsberechtigte, Ticket 100)? Beim Konto nicht: eine Person hat höchstens ein Konto. */
+  allowWithAccount?: boolean;
+  /** Einleitender Satz über der Auswahl. */
+  intro?: string;
 }
 
 /** Geburtsdatum, Klasse und Konto ja/nein einer Person, so weit die API sie liefert. */
@@ -26,6 +30,9 @@ export function personFacts(person: PersonCandidate): string {
       facts.push('Schüler/in ohne Klasse');
     }
   }
+  if (person.children && person.children.length > 0) {
+    facts.push(`Kinder: ${person.children.map((c) => `${c.first_name} ${c.last_name}`).join(', ')}`);
+  }
   facts.push(person.has_account ? 'hat ein Konto' : 'kein Konto');
   return facts.join(' · ');
 }
@@ -35,7 +42,15 @@ export function personFacts(person: PersonCandidate): string {
  * Konto erscheinen, lassen sich aber nicht wählen (eine Person hat höchstens ein Konto). Ob es eine neue Person schon gibt, prüft die
  * API beim Absenden (Dublettenhinweis).
  */
-export default function PersonPicker({ apiClient, idPrefix, value, onChange, busy }: Props) {
+export default function PersonPicker({
+  apiClient,
+  idPrefix,
+  value,
+  onChange,
+  busy,
+  allowWithAccount = false,
+  intro = 'Jedes Konto gehört zu einer Person. Wählen Sie eine vorhandene Person oder legen Sie eine neue an.'
+}: Props) {
   const [mode, setMode] = useState<'search' | 'new'>(value?.kind === 'new' ? 'new' : 'search');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PersonCandidate[] | null>(null);
@@ -60,7 +75,7 @@ export default function PersonPicker({ apiClient, idPrefix, value, onChange, bus
   return (
     <fieldset>
       <legend>Person</legend>
-      <p>Jedes Konto gehört zu einer Person. Wählen Sie eine vorhandene Person oder legen Sie eine neue an.</p>
+      <p>{intro}</p>
       <p>
         <Button
           variant={mode === 'search' ? 'primary' : 'secondary'}
@@ -115,7 +130,7 @@ export default function PersonPicker({ apiClient, idPrefix, value, onChange, bus
                   <Button
                     variant="secondary"
                     type="button"
-                    disabled={busy || person.has_account || (value?.kind === 'existing' && value.person.id === person.id)}
+                    disabled={busy || (!allowWithAccount && person.has_account) || (value?.kind === 'existing' && value.person.id === person.id)}
                     aria-label={`Person wählen: ${personName(person)}`}
                     onClick={() => onChange({ kind: 'existing', person })}
                   >
