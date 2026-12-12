@@ -65,7 +65,8 @@ export function describeFailure(err: unknown, flow: Flow): string {
 const OPEN_CALL_TEXT: Record<string, string> = {
   disable_login: 'Das Konto ist hier deaktiviert und kann sich nicht mehr anmelden. Dem Anmeldedienst ist die Deaktivierung aber noch nicht gemeldet.',
   revoke_sessions: 'Alle Sitzungen des Kontos sind hier beendet. Dem Anmeldedienst ist das aber noch nicht gemeldet; bis dahin lehnt die Anwendung jede Anfrage des Kontos ab.',
-  reset_totp: 'Das TOTP des Kontos ist hier zurückgesetzt und alle Sitzungen sind beendet. Dem Anmeldedienst ist das aber noch nicht gemeldet; bis dahin lehnt die Anwendung jede Anfrage des Kontos ab.'
+  reset_totp: 'Das TOTP des Kontos ist hier zurückgesetzt und alle Sitzungen sind beendet. Dem Anmeldedienst ist das aber noch nicht gemeldet; bis dahin lehnt die Anwendung jede Anfrage des Kontos ab.',
+  reset_password: 'Reset unvollständig: Ein Passwort-Reset ist gestartet, aber vom Anmeldedienst nicht bestätigt. Bis Sie ihn unter „Passwort zurücksetzen“ fortsetzen, lehnt die Anwendung jede Anfrage des Kontos ab.'
 };
 
 export function openCallText(operation: string): string {

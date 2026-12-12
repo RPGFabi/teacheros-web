@@ -253,6 +253,18 @@ describe('Seite /einladung (oeffentlich, ohne Anmeldung)', () => {
     await screen.findByRole('heading', { level: 1, name: 'Anmelden' });
     expect(auth.calls.find((c) => c.url === '/acceptInvite')?.data).toEqual({ code: 'ABCD-EFGH-JKMN-PQRS', password: 'Neues!Passwort22' });
   });
+  it('setzt unter /passwort-zuruecksetzen mit dem Code der Reset-Karte ein neues Passwort (Ticket #30)', async () => {
+    window.history.pushState(null, '', '/passwort-zuruecksetzen?code=7QK3-M9XD-04TH');
+    const { auth } = setup({ 'POST /resetPasswordWithCode': { data: {} } });
+
+    await userEvent.type(await screen.findByLabelText('Neues Passwort'), 'Neues!Passwort22');
+    await userEvent.type(screen.getByLabelText('Passwort wiederholen'), 'Neues!Passwort22');
+    await userEvent.click(screen.getByRole('button', { name: 'Passwort setzen' }));
+
+    await screen.findByRole('heading', { level: 1, name: 'Anmelden' });
+    expect(auth.calls.find((c) => c.url === '/resetPasswordWithCode')?.data).toEqual({ code: '7QK3-M9XD-04TH', password: 'Neues!Passwort22' });
+    expect(window.location.pathname).toBe('/');
+  });
 });
 
 describe('QR-Code des Inventars (Ticket #87)', () => {

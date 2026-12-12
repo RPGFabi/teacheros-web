@@ -104,4 +104,29 @@ describe('Unterrichtszugang: Hilfen', () => {
     expect(studentsEndpoint({ kind: 'teaching-group', id: 'g1', label: '' })).toBe('/api/teaching/teaching-groups/g1/students');
     expect(periodText({ starts_on: '2026-09-14', ends_on: '2026-10-01' })).toBe('14.09.2026 bis 01.10.2026');
   });
+  it('bietet der Klassenleitung den Passwort-Reset fuer Konten ohne E-Mail an (Ticket #30)', async () => {
+    const action = { allowed: true, code: null, reason: null };
+    const account = (id: string, login: string, hasEmail: boolean) => ({ id, login_name: login, status: 'active', has_email: hasEmail, password_reset_pending: false, password_reset_action: action });
+    const { client } = fakeClient({
+      [`GET ${TEACHING_ENDPOINT}`]: { data: OVERVIEW },
+      [`GET ${CLASS_URL}`]: {
+        data: {
+          on: '2026-11-21',
+          class: { id: 'c7a', name: '7a' },
+          students: [
+            { id: 's1', first_name: 'Anna', last_name: 'Zander', class: { id: 'c7a', name: '7a' }, account: account('a1', 'anna.zander', false) },
+            { id: 's2', first_name: 'Ben', last_name: 'Albers', class: { id: 'c7a', name: '7a' }, account: account('a2', 'ben@example.test', true) },
+            { id: 's3', first_name: 'Carl', last_name: 'Meier', class: { id: 'c7a', name: '7a' }, account: null }
+          ]
+        }
+      }
+    });
+    render(<TeachingPage apiClient={client} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Schüler/innen der Klasse 7a' }));
+
+    expect(await screen.findByRole('columnheader', { name: 'Konto' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Passwort zurücksetzen …' })).toHaveLength(1);
+    expect(screen.getByText('Kein Konto')).toBeInTheDocument();
+  });
 });

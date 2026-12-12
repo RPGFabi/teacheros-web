@@ -6,6 +6,7 @@ import LoginPage from './auth/LoginPage';
 import { lockNotice } from './auth/lockNotice';
 import { useSessionEndGuard } from './auth/useSessionEndGuard';
 import InvitationPage from './invitation/InvitationPage';
+import PasswordResetPage from './invitation/PasswordResetPage';
 import { apiClient as defaultApiClient, authClient as defaultAuthClient } from './api/clients';
 import { portalFromHash } from './app/routes';
 import { readInventoryLink, type InventoryLink } from './inventory/qr';
@@ -65,6 +66,8 @@ export default function Root({
   // Die Einladungsseite ist oeffentlich: /einladung?token=... (Mail) oder ?code=... (QR-Code der Einladungskarte).
   const [invitation, setInvitation] = useState(() => readInvitation(window.location));
   const [accepted, setAccepted] = useState(false);
+  // Die Reset-Seite ist oeffentlich: /passwort-zuruecksetzen?code=... (QR-Code der Reset-Karte, Ticket #30).
+  const [passwordReset, setPasswordReset] = useState(() => readPasswordReset(window.location));
   // QR-Code eines Bestands oder Einzelstuecks (/inventar/bestand/<Kennung>, /inventar/stueck/<Nummer>): nur eine Kennung, kein Recht.
   const [inventoryLink, setInventoryLink] = useState(() => readInventoryLink(window.location));
   // Der AuthProvider verlangt eine stabile Referenz fuer die Clients, die das Token erhalten.
@@ -78,6 +81,20 @@ export default function Root({
         onAccepted={() => {
           window.history.replaceState(null, '', '/');
           setInvitation(null);
+          setAccepted(true);
+        }}
+      />
+    );
+  }
+
+  if (passwordReset) {
+    return (
+      <PasswordResetPage
+        authClient={authClient}
+        code={passwordReset.code}
+        onDone={() => {
+          window.history.replaceState(null, '', '/');
+          setPasswordReset(null);
           setAccepted(true);
         }}
       />
@@ -104,4 +121,9 @@ function readInvitation(location: Pick<Location, 'pathname' | 'search'>): { toke
   if (location.pathname.replace(/\/+$/, '') !== '/einladung') return null;
   const params = new URLSearchParams(location.search);
   return { token: params.get('token') ?? undefined, code: params.get('code') ?? undefined };
+}
+
+function readPasswordReset(location: Pick<Location, 'pathname' | 'search'>): { code?: string } | null {
+  if (location.pathname.replace(/\/+$/, '') !== '/passwort-zuruecksetzen') return null;
+  return { code: new URLSearchParams(location.search).get('code') ?? undefined };
 }

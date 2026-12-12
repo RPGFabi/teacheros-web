@@ -8,14 +8,22 @@ interface Props {
   onClose: () => void;
 }
 
-/** Die druckbare Einladungskarte zu einem Einladungscode; der Code lebt nur im Speicher der Seite. */
+const TEXT = {
+  invitation: { title: 'Einladungskarte', what: 'Der Einladungscode' },
+  password_reset: { title: 'Reset-Karte', what: 'Der Reset-Code' }
+} as const;
+
+/**
+ * Die druckbare Einladungs- oder Reset-Karte (Ticket #30) zu einem Code; der Code lebt nur im Speicher der Seite.
+ */
 export default function InvitationCardPanel({ card, schoolName, origin, onClose }: Props) {
+  const text = TEXT[card.kind ?? 'invitation'];
   return (
-    <section className="invitation-print" aria-label="Einladungskarte">
+    <section className="invitation-print" aria-label={text.title}>
       <Card className="pw-card">
-        <h2 className="screen-only">Einladungskarte</h2>
+        <h2 className="screen-only">{text.title}</h2>
         <p className="screen-only">
-          Der Einladungscode wird nur jetzt angezeigt und nirgends gespeichert. Drucken Sie die Karte aus, bevor Sie sie schließen.
+          {text.what} wird nur jetzt angezeigt und nirgends gespeichert. Drucken Sie die Karte aus, bevor Sie sie schließen.
         </p>
         <InvitationCards cards={[card]} schoolName={schoolName} origin={origin} />
         <p className="screen-only">

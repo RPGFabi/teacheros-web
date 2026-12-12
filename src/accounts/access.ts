@@ -89,6 +89,8 @@ export interface AccountAccess {
     mfa_required: boolean;
     /** Die Person des Kontos (Ticket #99); null beim Schuladmin. Fehlt ohne `accounts.view`. */
     person?: PersonRef | null;
+    /** „Reset unvollständig“ (Ticket #30): ein Passwort-Reset ist gestartet, aber vom Anmeldedienst nicht bestätigt. Fehlt ohne `accounts.view`. */
+    password_reset_pending?: boolean;
   };
   roles?: { id: string; key: string; name: string; protection: RoleProtection; requires_mfa: boolean }[];
   permissions?: PermissionRow[];
@@ -97,6 +99,8 @@ export interface AccountAccess {
   account_actions: AccountAction[];
   /** Umhängen auf eine andere Person (Ticket #99): erlaubt, sonst Code und Begründung (Recht, eigenes Konto, Schuladmin, Admin). */
   person_action?: { allowed: boolean; code: string | null; reason: string | null };
+  /** Passwort-Reset per Code (Ticket #30): erlaubt, sonst Code und Begründung (Recht, eigenes Konto, Schutz, Status, E-Mail). */
+  password_reset_action?: { allowed: boolean; code: string | null; reason: string | null };
 }
 
 /** Anzeigetext einer Herkunft. */
