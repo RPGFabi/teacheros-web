@@ -21,8 +21,9 @@ const AUTH_SERVICE_UNKNOWN_ACCOUNT = 'Der Anmeldedienst kennt dieses Konto nicht
 const ERROR_TEXT: Record<string, string> = {
   self_escalation: 'Sie können sich selbst keine Rollen oder Einzelrechte geben, entziehen oder zurücksetzen.',
   student_role_exclusive: 'Ein Konto mit der Rolle Schüler/in hat keine weitere Rolle und keine Einzelrechte.',
-  admin_overrides_forbidden: 'Konten mit der Rolle Schuladmin haben keine Einzelrechte; Konten mit Einzelrechten können nicht Schuladmin werden. Setzen Sie die Einzelrechte zuerst zurück.',
-  last_admin: 'Das ist der letzte aktive Schuladmin. Ernennen Sie zuerst einen weiteren Schuladmin, der sich schon angemeldet hat.',
+  admin_overrides_forbidden: 'Konten mit der Rolle Schuladmin oder Admin haben keine Einzelrechte; Konten mit Einzelrechten können nicht Admin werden. Setzen Sie die Einzelrechte zuerst zurück.',
+  schuladmin_protected: 'Das Schuladmin-Konto und die Rolle Schuladmin lassen sich hier nicht ändern. Den Zugang stellt der Betreiber auf dem Server wieder her.',
+  schuladmin_required: 'Die Rolle Admin und Konten mit dieser Rolle ändert nur der Schuladmin.',
   unknown_permission: 'Dieses Recht gibt es nicht.',
   role_not_found: 'Diese Rolle gibt es nicht mehr.',
   account_not_found: 'Dieses Konto gibt es nicht mehr.',

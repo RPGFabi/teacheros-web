@@ -1,29 +1,10 @@
-:root {
-  /* Dunkles Farbschema fuer die react-ui-Komponenten: deren Standard-Tokens sind hell
-     (weisse Flaechen), die App ist dunkel gestaltet. Ohne diese Werte erscheint hellblauer
-     Text auf weissen Karten und Eingabefeldern. */
-  --color-bg: #091827;
-  --color-bg-soft: #10263f;
-  --color-surface: #0e2134;
-  --color-text: #e5eefb;
-  --color-text-muted: #c7d9f5;
-  --color-text-disabled: #6b819c;
-  --color-border-soft: rgba(138, 180, 255, 0.2);
-  --color-primary: #3b82f6;
-  --color-primary-hover: #2563eb;
-  --color-input-bg: #0b1c2e;
-  --color-input-border: #35506f;
-  --color-input-border-focus: #8ab4ff;
-  --color-input-text: #e5eefb;
-  --color-input-placeholder: #7f95b3;
-  --color-danger: #f87171;
-}
+/* Farben, Schrift, Abstaende und Radien kommen aus design/tokens.css (Pultwerk, hell und dunkel). */
 
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  line-height: 1.5;
-  color: #e5eefb;
-  background: #091827;
+  font-family: var(--pw-font-family);
+  line-height: var(--pw-line-height-text);
+  color: var(--pw-color-text);
+  background: var(--pw-color-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -38,21 +19,11 @@ html, body, #root {
   margin: 0;
   min-height: 100%;
   min-width: 100%;
-  background: linear-gradient(135deg, #091827 0%, #10263f 100%);
+  background: var(--pw-color-bg);
 }
 
 body {
   min-height: 100vh;
-}
-
-.app-shell {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 48px 24px 80px;
-}
-
-.topbar {
-  padding-bottom: 24px;
 }
 
 .eyebrow {
@@ -60,7 +31,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-size: 12px;
-  color: #8ab4ff;
+  color: var(--pw-color-primary);
 }
 
 h1 {
@@ -75,41 +46,27 @@ h1 {
 }
 
 .card {
-  border: 1px solid rgba(138, 180, 255, 0.2);
-  background: rgba(14, 33, 52, 0.82);
-  border-radius: 18px;
-  padding: 22px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--pw-color-border);
+  background: var(--pw-color-surface);
+  border-radius: var(--pw-radius-lg);
+  padding: var(--pw-space-xl);
+  box-shadow: var(--pw-shadow-soft);
 }
 
 .card h2 {
   margin-top: 0;
   margin-bottom: 14px;
-  color: #dfeaff;
+  color: var(--pw-color-text);
 }
 
 .card ul {
   margin: 0;
   padding-left: 18px;
-  color: #c7d9f5;
+  color: var(--pw-color-text-muted);
 }
 
 .card li + li {
   margin-top: 8px;
-}
-
-/* App-Schale: Navigation, responsiv */
-.app-shell { max-width: 1200px; margin: 0 auto; padding: 0 16px 48px; }
-.topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; }
-.brand { font-weight: 700; font-size: 1.25rem; }
-.nav { display: none; flex-direction: column; gap: 8px; padding-bottom: 16px; }
-.nav.nav-open { display: flex; }
-.nav a { color: inherit; text-decoration: none; padding: 10px 12px; border-radius: 8px; }
-.nav a[aria-current='page'] { background: rgba(255, 255, 255, 0.12); font-weight: 600; }
-.content { padding-top: 8px; }
-@media (min-width: 768px) {
-  .menu-toggle { display: none; }
-  .nav { display: flex; flex-direction: row; padding-bottom: 24px; }
 }
 
 /* Einladungskarten (Ticket #28): 10 x 3 cm, QR links, Text rechts; Druck auf A4 im Raster 2 x 9 */
@@ -146,17 +103,17 @@ h1 {
 @media (max-width: 767px) {
   .responsive-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .responsive-table, .responsive-table tbody, .responsive-table tr, .responsive-table th, .responsive-table td { display: block; }
-  .responsive-table tr { margin-bottom: 12px; padding: 8px 4px; border: 1px solid rgba(138, 180, 255, 0.2); border-radius: 12px; }
+  .responsive-table tr { margin-bottom: 12px; padding: 8px 4px; border: 1px solid var(--pw-color-border); border-radius: var(--pw-radius-lg); }
   .responsive-table tbody th { font-size: 1.1rem; }
   .responsive-table td[data-label] { display: flex; justify-content: space-between; gap: 12px; }
-  .responsive-table td[data-label]::before { content: attr(data-label); color: #8ab4ff; }
+  .responsive-table td[data-label]::before { content: attr(data-label); color: var(--pw-color-text-muted); }
   /* Schuelerimport (Ticket #21): Zeilennummer als Kartentitel mit Wort davor; Auswahl mit langem Text in voller Breite */
   .responsive-table th[data-label]::before { content: attr(data-label) ' '; }
   .responsive-table td.cell-stacked { flex-direction: column; gap: 4px; }
 }
 
 /* Bezeichnung in der Schuljahr-Liste, die die Detailansicht oeffnet (Ticket #55): sieht aus wie Text mit Link-Farbe */
-.link-button { background: none; border: 0; padding: 0; font: inherit; color: #8ab4ff; text-decoration: underline; cursor: pointer; }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--pw-color-primary); text-decoration: underline; cursor: pointer; }
 
 /* Wiederherstellungscodes nach der MFA-Einrichtung (Ticket #15): zwei Spalten, gut abschreibbar. */
 .recovery-codes {
@@ -166,4 +123,44 @@ h1 {
   padding: 0;
   list-style: none;
   font-size: 1.05rem;
+}
+
+/* QR-Etiketten des Inventars (Ticket #87): 6,5 x 3,4 cm, QR links, Text rechts, drei Spalten auf A4. Beim Drucken liegt die Kopie
+   der Etiketten ausserhalb von #root (QrPrintPanel); solange das Feld offen ist, blendet der Druck #root aus. */
+.qr-sheet { display: grid; grid-template-columns: repeat(auto-fill, 6.5cm); gap: 12px; justify-content: start; }
+.qr-label {
+  display: flex; align-items: center; gap: 0.2cm;
+  width: 6.5cm; height: 3.4cm; padding: 0.2cm; overflow: hidden;
+  background: #fff; color: #000; border: 1px dashed #666; break-inside: avoid;
+}
+.qr-label__qr { flex: none; width: 2.6cm; height: 2.6cm; line-height: 0; }
+.qr-label__qr svg { width: 100%; height: 100%; }
+.qr-label__text { min-width: 0; flex: 1; }
+.qr-label__text p { margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.qr-label__title { font-size: 9pt; font-weight: 700; }
+.qr-label__code { font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace; font-size: 11pt; font-weight: 700; letter-spacing: 0.02em; }
+.qr-label__small { font-size: 7pt; color: #333; }
+.qr-print-root { display: none; }
+@media print {
+  body.qr-printing > #root { display: none !important; }
+  body.qr-printing .qr-print-root { display: block; }
+  body.qr-printing .qr-sheet { grid-template-columns: repeat(3, 6.5cm); gap: 0; justify-content: center; }
+  body.qr-printing .qr-label { border: 0.1mm solid #000; }
+}
+
+/* Etikettenbogen der Exemplare (Ticket #88): 3 x 8 Etiketten zu 70 x 37 mm auf A4. Der Bogen hängt am Seitenrumpf (Portal); der Druck blendet die Seite dahinter aus. */
+.label-sheet-root { position: fixed; inset: 0; z-index: 1000; overflow: auto; padding: 16px; background: var(--pw-color-bg); color: var(--pw-color-text); }
+.label-sheet-toolbar { max-width: 210mm; margin: 0 auto 16px; }
+.label-sheet { display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; width: 210mm; margin: 0 auto; background: #fff; }
+.label { box-sizing: border-box; width: 70mm; height: 37mm; padding: 3mm 4mm; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 1mm; background: #fff; color: #000; outline: 0.1mm dashed #bbb; break-inside: avoid; }
+.label__title { margin: 0; font-size: 7pt; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label__barcode { display: block; }
+.label__number { margin: 0; text-align: center; font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace; font-size: 10pt; font-weight: 700; letter-spacing: 0.06em; }
+@media print {
+  @page label-page { size: A4 portrait; margin: 0; }
+  html:has(.label-sheet-root), body:has(.label-sheet-root) { background: #fff; }
+  body:has(.label-sheet-root) #root { display: none !important; }
+  .label-sheet-root { position: static; inset: auto; overflow: visible; padding: 0; background: none; }
+  .label-sheet { page: label-page; width: auto; margin: 0; }
+  .label { outline: none; }
 }

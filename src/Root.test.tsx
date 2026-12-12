@@ -1,8 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { DesignProvider } from './design/DesignProvider';
+import { render as baseRender, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import Root from './Root';
 import { fakeClient } from './test/fakeHttp';
+
+const render = (ui: ReactNode) => baseRender(ui, { wrapper: DesignProvider });
 
 const ME = {
   account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: false },
@@ -130,7 +134,9 @@ describe('Anmeldung und Mein Konto', () => {
     await fillLogin('admin@example.test');
 
     const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
-    expect(await within(nav).findByRole('link', { name: 'Konten' })).toBeInTheDocument();
+    await userEvent.click(within(nav).getByRole('link', { name: 'Mehr' }));
+    const more = await screen.findByRole('navigation', { name: 'Weitere Bereiche' });
+    expect(await within(more).findByRole('link', { name: 'Konten' })).toBeInTheDocument();
   });
 
   it('zeigt Konten nicht fuer ein Konto ohne Rechte', async () => {
@@ -191,9 +197,11 @@ describe('Laufende Sitzung einer gesperrten Person', () => {
     });
     await fillLogin();
     const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
+    await userEvent.click(within(nav).getByRole('link', { name: 'Mehr' }));
+    const more = await screen.findByRole('navigation', { name: 'Weitere Bereiche' });
     locked = true;
 
-    await userEvent.click(within(nav).getByRole('link', { name: 'Konten' }));
+    await userEvent.click(within(more).getByRole('link', { name: 'Konten' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('von der Verwaltung gesperrt');
     expect(api.calls.some((c) => c.url === '/api/accounts')).toBe(true);
@@ -244,5 +252,55 @@ describe('Seite /einladung (oeffentlich, ohne Anmeldung)', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Anmelden' });
     expect(auth.calls.find((c) => c.url === '/acceptInvite')?.data).toEqual({ code: 'ABCD-EFGH-JKMN-PQRS', password: 'Neues!Passwort22' });
+  });
+});
+
+describe('QR-Code des Inventars (Ticket #87)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  const INVENTORY_ME = { ...ME, permissions: ['inventory.view'], modules: ['core', 'inventory'] };
+  const BEAMER = { id: 'i1', number: '10000007', name: 'Beamer', description: null, area: { id: 'a1', name: 'Physik', kind: 'general' }, location: null, status: 'present', discarded_on: null, discard_reason: null };
+  const inventoryRoutes = {
+    'GET /api/me': { data: INVENTORY_ME },
+    'GET /api/inventory/areas': { data: { areas: [{ id: 'a1', name: 'Physik', kind: 'general', visibility: 'teachers', withdrawal: 'teachers', responsibles: [], access: { view: true, withdraw: true, manage_content: false } }] } },
+    'GET /api/inventory/items': { data: { items: [], page: 1, per_page: 25, total: 0 } },
+    'GET /api/inventory/lookup': { data: { number: '10000007', kind: 'item', item: BEAMER } },
+    'GET /api/inventory/items/i1/damages': { data: { damages: [], page: 1, per_page: 25, total: 0 } }
+  };
+
+  it('fuehrt ohne Sitzung ueber die Anmeldung direkt zur Schadensmeldung des Einzelstuecks', async () => {
+    window.history.pushState(null, '', '/inventar/stueck/10000007');
+    const { api } = setup({ 'POST /login': { data: { token: 'jwt-1', email: 'lehrer@example.test' } } }, inventoryRoutes);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Anmelden' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/inventar/stueck/10000007');
+    expect(api.calls.some((c) => c.url.startsWith('/api/inventory'))).toBe(false);
+    await fillLogin();
+
+    const form = await screen.findByRole('form', { name: 'Schaden melden' });
+    expect(within(form).getByText(/10000007 Beamer/)).toBeInTheDocument();
+    expect(api.calls.find((c) => c.url === '/api/inventory/lookup')?.params).toEqual({ number: '10000007' });
+  });
+
+  it('setzt die Adresse zurueck, sobald die Ansicht geschlossen wird', async () => {
+    window.history.pushState(null, '', '/inventar/stueck/10000007');
+    setup({ 'POST /login': { data: { token: 'jwt-1', email: 'lehrer@example.test' } } }, inventoryRoutes);
+    await fillLogin();
+    await screen.findByRole('form', { name: 'Schaden melden' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Zur Übersicht' }));
+
+    expect(window.location.pathname).toBe('/');
+    expect(screen.queryByRole('region', { name: 'QR-Code' })).not.toBeInTheDocument();
+  });
+
+  it('zeigt einem Konto ohne Inventar-Zugang nur die uebliche Startseite und setzt die Adresse zurueck', async () => {
+    window.history.pushState(null, '', '/inventar/bestand/s1');
+    setup({ 'POST /login': { data: { token: 'jwt-1', email: 'lehrer@example.test' } } });
+    await fillLogin();
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mein Konto' })).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
   });
 });

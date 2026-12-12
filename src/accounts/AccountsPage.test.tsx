@@ -178,6 +178,21 @@ describe('Konten: Erneut einladen', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Dieses Konto ist schon aktiv');
   });
+
+  it.each([
+    ['schuladmin_protected', 409, 'nur der Betreiber auf dem Server'],
+    ['schuladmin_required', 403, 'nur der Schuladmin']
+  ])('erklaert %s beim erneuten Einladen von Schuladmin oder Admin', async (code, status, text) => {
+    const { client } = fakeClient({
+      ...list(INVITED),
+      [`POST /api/accounts/${INVITED.id}/reinvite`]: { status, data: { error: 'x', code } }
+    });
+    render(<AccountsPage apiClient={client} rights={rights('invite')} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Erneut einladen/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
 });
 
 describe('Konten: Einladung per Anmeldename mit Einladungskarte', () => {

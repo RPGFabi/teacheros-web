@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button, Card, ConfirmDialog, FormField, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { errorCode } from '../api/errors';
@@ -7,7 +7,7 @@ import { useResource } from '../shared/useResource';
 import StudentClassesSection from './StudentClassesSection';
 import StudentLeaveSection from './StudentLeaveSection';
 import StudentTeachingGroupsSection from './StudentTeachingGroupsSection';
-import { describeStudentFailure, duplicateHint, studentNameProblem, today as deviceToday, type Student, type StudentAction, type StudentResult } from './students';
+import { describeStudentFailure, duplicateHint, studentNameProblem, today as deviceToday, type LeaveWarning, type Student, type StudentAction, type StudentResult } from './students';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -45,6 +45,22 @@ export default function StudentDetail({ apiClient, studentId, canManage, onBack,
     }
   }, [apiClient, studentId]);
   const { data, loadError, reload: load, busy, notice, error, run } = useResource<StudentResult | typeof GONE, StudentAction>(fetchStudent, describeStudentFailure);
+
+  // Hinweise anderer Module vor dem Austritt (z. B. offene Bücher): nur Zahlen, nie ein Grund zu blockieren. Scheitert die Abfrage
+  // oder ist das Modul aus, gibt es schlicht keinen Hinweis; der Austritt läuft unverändert.
+  const [warnings, setWarnings] = useState<LeaveWarning[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    setWarnings([]);
+    if (!canManage) return undefined;
+    apiClient
+      .get<{ warnings?: LeaveWarning[] }>(`/api/students/${studentId}/leave-warnings`)
+      .then((r) => !cancelled && setWarnings(Array.isArray(r.data.warnings) ? r.data.warnings : []))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [apiClient, studentId, canManage]);
 
   const student = data === null || data === GONE ? null : data.student;
   const duplicate = data === null || data === GONE ? undefined : duplicateHint(data.possible_duplicates);
@@ -120,6 +136,7 @@ export default function StudentDetail({ apiClient, studentId, canManage, onBack,
             leaves={leaves}
             canManage={canManage}
             busy={busy}
+            warnings={warnings}
             today={today}
             onLeave={(day) => void leave(student, day)}
             onWithdraw={() => void withdraw(student)}

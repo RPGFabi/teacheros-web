@@ -40,7 +40,25 @@ describe('Modulfreigabe in der Navigation (Ticket #13)', () => {
   });
 
   it('die heutigen Portale gehoeren zu core und bleiben ohne Freigaben sichtbar', () => {
-    expect(visiblePortals(me(['core'])).map((p) => p.id)).toEqual(['teacher', 'admin', 'account']);
-    expect(portals.every((p) => (p.module ?? 'core') === 'core')).toBe(true);
+    expect(visiblePortals(me(['core'])).map((p) => p.id)).toEqual(['account']);
+    // Fachmodule (Inventar, Ticket #86) haengen an ihrem Modul; alle anderen Portale an core.
+    expect(portals.filter((p) => p.id !== 'inventory').every((p) => (p.module ?? 'core') === 'core')).toBe(true);
+  });
+});
+
+describe('Menuepunkt Inventar (Ticket #86)', () => {
+  const inventory = portals.find((p) => p.id === 'inventory')!;
+
+  it('hat einen eigenen Pfad und haengt am Modul inventory', () => {
+    expect(inventory).toMatchObject({ path: '#/inventar', module: 'inventory' });
+  });
+
+  it.each([['inventory.view'], ['inventory.manage']])('erscheint mit dem Recht %s und aktivem Modul', (permission) => {
+    expect(visiblePortals(me(['core', 'inventory'], [permission]), [inventory])).toEqual([inventory]);
+  });
+
+  it('erscheint nicht ohne Recht oder ohne aktives Modul', () => {
+    expect(visiblePortals(me(['core', 'inventory'], ['accounts.view']), [inventory])).toEqual([]);
+    expect(visiblePortals(me(['core'], ['inventory.view', 'inventory.manage']), [inventory])).toEqual([]);
   });
 });

@@ -1,8 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
-afterEach(() => cleanup());
+// jsdom implementiert Scrollen nicht; der Rahmen setzt es bei Navigation auf den Seitenanfang.
+window.scrollTo = vi.fn();
+
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '/'); });
 
 // jsdom kennt Blob.arrayBuffer() nicht (Schuelerimport, Ticket #21); Browser schon.
 if (typeof Blob.prototype.arrayBuffer !== 'function') {

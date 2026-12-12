@@ -181,3 +181,36 @@ describe('Schueler/in: Loeschen', () => {
     expect(onDeleted).not.toHaveBeenCalled();
   });
 });
+
+describe('Schueler/in: Hinweis auf offene Buecher beim Austritt (Ticket #89)', () => {
+  const warning = { code: 'books_open', message: 'Die Schüler/in hat noch 2 Bücher ausgeliehen. Der Austritt beendet die Ausleihe nicht.', count: 2 };
+
+  it('nennt im Austrittsdialog nur die Zahl und blockiert den Austritt nicht', async () => {
+    const { writes } = setup({ extra: { 'GET /api/students/s1/leave-warnings': { data: { warnings: [warning] } }, 'POST /api/students/s1/leave': { data: {} } } });
+
+    expect(await screen.findByRole('list', { name: 'Hinweise zum Austritt' })).toHaveTextContent('noch 2 Bücher ausgeliehen');
+    await userEvent.click(screen.getByRole('button', { name: 'Austritt speichern' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('noch 2 Bücher ausgeliehen');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Austritt speichern' }));
+
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toMatchObject({ method: 'POST', url: '/api/students/s1/leave' });
+  });
+
+  it('verhält sich ohne Hinweis (Modul aus, Abfrage scheitert) wie bisher', async () => {
+    setup({ extra: { 'GET /api/students/s1/leave-warnings': { data: { warnings: [] } } } });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Austritt speichern' }));
+
+    expect(screen.queryByRole('list', { name: 'Hinweise zum Austritt' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).not.toHaveTextContent('Bücher');
+  });
+
+  it('fragt ohne students.manage keine Hinweise ab', async () => {
+    const { reads } = setup({ canManage: false });
+
+    await screen.findByRole('heading', { level: 1, name: 'Anna Müller' });
+    expect(reads().some((c) => c.url.endsWith('/leave-warnings'))).toBe(false);
+  });
+});
