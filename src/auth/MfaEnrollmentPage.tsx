@@ -3,6 +3,7 @@ import { Button, Card, FormField, TextInput } from '@hoelzle/react-ui';
 import { QRCodeSVG } from 'qrcode.react';
 import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { errorCode } from '../api/errors';
+import AuthFrame from './AuthFrame';
 
 /** Antwort von POST /mfa/setup des Anmeldedienstes. */
 interface Setup {
@@ -71,9 +72,8 @@ export default function MfaEnrollmentPage({ authClient, onReauthenticate }: { au
   }
 
   return (
-    <main className="content login">
-      <h1>Zweiten Faktor einrichten</h1>
-      <Card>
+    <AuthFrame title="Zweiten Faktor einrichten" description="Anmeldung mit Authenticator-App für Ihr Konto.">
+      <Card className="pw-card">
         {step.kind === 'intro' && (
           <>
             <p>
@@ -121,6 +121,6 @@ export default function MfaEnrollmentPage({ authClient, onReauthenticate }: { au
           </>
         )}
       </Card>
-    </main>
+    </AuthFrame>
   );
 }

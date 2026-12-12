@@ -3,6 +3,7 @@ import { Button, Card, Checkbox, FormField, TextInput } from '@hoelzle/react-ui'
 import type { AxiosInstance } from 'axios';
 import { useResource } from '../shared/useResource';
 import { editableClasses, MAX_NAME_LENGTH, teachingGroupFormProblem, type TeachingGroup, type TeachingGroupChoices } from './teachingGroups';
+import { Hint, LoadError } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -45,19 +46,16 @@ export default function TeachingGroupEditForm({ apiClient, group, busy, onSubmit
   };
 
   return (
-    <Card>
+    <Card className="pw-card">
       <form aria-label="Fachgruppe bearbeiten" onSubmit={submit}>
         <h2>Fachgruppe {group.name} bearbeiten</h2>
         <FormField label="Bezeichnung" htmlFor="teaching-group-edit-name">
           <TextInput id="teaching-group-edit-name" value={name} onChange={(e) => setName(e.target.value)} />
         </FormField>
         {loadError && (
-          <>
-            <p role="alert">Die Auswahl der Klassen konnte nicht geladen werden.</p>
-            <Button type="button" variant="secondary" onClick={() => void reload()}>Erneut laden</Button>
-          </>
+          <LoadError message="Die Auswahl der Klassen konnte nicht geladen werden." onRetry={() => void reload()} buttonType="button" />
         )}
-        {!loadError && choices === null && <p>Auswahl wird geladen …</p>}
+        {!loadError && choices === null && <Hint>Auswahl wird geladen …</Hint>}
         {!loadError && choices !== null && (
           <fieldset>
             <legend>Klassen</legend>

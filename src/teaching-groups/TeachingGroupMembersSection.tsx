@@ -7,6 +7,7 @@ import { canDelete, canEnd, statusLabel, validityText } from '../shared/assignme
 import { useResource } from '../shared/useResource';
 import type { Student } from '../students/students';
 import { candidateLabel, today as deviceToday } from '../students/students';
+import { Hint, LoadError } from '../shared/page/Page';
 import {
   GROUP_MEMBERSHIPS_ENDPOINT,
   classAdditionProblem,
@@ -134,18 +135,18 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
   return (
     <>
       <h2>Mitglieder</h2>
-      <Card>
+      <Card className="pw-card">
         <FormField label="Stand am" htmlFor={`${formId}-on`}>
           <TextInput id={`${formId}-on`} type="date" value={on} onChange={(e) => setOn(e.target.value)} />
         </FormField>
       </Card>
       {canManage && archived && (
-        <Card>
+        <Card className="pw-card">
           <p>Die Fachgruppe ist archiviert. Ihr lässt sich niemand neu hinzufügen; laufende Mitgliedschaften lassen sich weiter beenden.</p>
         </Card>
       )}
       {canManage && !archived && (
-        <Card>
+        <Card className="pw-card">
           <form aria-label="Alle aus Klasse hinzufügen" onSubmit={(event) => void addClass(event)}>
             <h3>Alle aus Klasse hinzufügen</h3>
             <FormField label="Klasse" htmlFor={`${formId}-from-class`}>
@@ -166,7 +167,7 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
         </Card>
       )}
       {canManage && !archived && (
-        <Card>
+        <Card className="pw-card">
           <form aria-label="Schüler/in suchen" onSubmit={(event) => void find(event)}>
             <h3>Mitglied hinzufügen</h3>
             <FormField label="Name suchen" htmlFor={`${formId}-search`}>
@@ -202,7 +203,7 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
         </Card>
       )}
       {canManage && ending && (
-        <Card>
+        <Card className="pw-card">
           <form
             aria-label="Mitgliedschaft beenden"
             onSubmit={(event) => {
@@ -231,19 +232,16 @@ export default function TeachingGroupMembersSection({ apiClient, teachingGroupId
         onConfirm={() => deleting && void remove(deleting)}
         onCancel={() => setDeleting(null)}
       />
-      <Card>
+      <Card className="pw-card">
         {loadError && (
-          <>
-            <p role="alert">Die Mitglieder der Fachgruppe konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-          </>
+          <LoadError message="Die Mitglieder der Fachgruppe konnten nicht geladen werden." onRetry={() => void load()} />
         )}
-        {!loadError && members === null && <p>Mitglieder werden geladen …</p>}
+        {!loadError && members === null && <Hint>Mitglieder werden geladen …</Hint>}
         {!loadError && members !== null && members.length === 0 && <p>An diesem Tag gehört niemand der Fachgruppe an.</p>}
         {!loadError && members !== null && members.length > 0 && membersTable(members, 'Mitglieder am gewählten Tag')}
       </Card>
       {!loadError && upcoming.length > 0 && (
-        <Card>
+        <Card className="pw-card">
           <h3>Kommende Mitgliedschaften</h3>
           <p>Sie beginnen erst nach dem gewählten Tag. Solange sie noch nicht gegolten haben, lassen sie sich löschen.</p>
           {membersTable(upcoming, 'Kommende Mitgliedschaften')}

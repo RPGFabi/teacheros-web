@@ -19,7 +19,7 @@ const canRead = (c: InventoryContext): boolean => c.canView || c.canManage;
 const canIssue = (c: InventoryContext): boolean => canRead(c) && booksArea(c.areas)?.access.manage_content === true;
 
 /**
- * Die Abschnitte des Portals Inventar und Einkauf in Anzeigereihenfolge (Ticket #86, #121). Jeder Abschnitt ist eine eigene Zeile mit
+ * Die Abschnitte des Portals Inventar und Einkauf in Anzeigereihenfolge (Ticket 86, 121). Jeder Abschnitt ist eine eigene Zeile mit
  * seiner Gruppe (`inventory` oder `purchasing`), nach Stufen
  * gruppiert; ein neuer Abschnitt kommt als Zeile dazu, `InventoryPage` bleibt unverändert.
  */

@@ -10,6 +10,8 @@ interface Props {
   /** „Trotzdem neu anlegen“: eine zweite Person mit demselben Namen. */
   onCreateAnyway: () => void;
   onCancel: () => void;
+  /** Personen mit Konto übernehmbar (Erziehungsberechtigte, Ticket 100)? */
+  allowWithAccount?: boolean;
 }
 
 /**
@@ -17,9 +19,9 @@ interface Props {
  * schon ein Konto hat) und ausdrücklich eine neue; nichts wird still zusammengeführt. Geburtsdatum und Klasse zeigt der Hinweis nur,
  * wenn die API sie liefert.
  */
-export default function DuplicateHint({ candidates, busy, onTakeExisting, onCreateAnyway, onCancel }: Props) {
+export default function DuplicateHint({ candidates, busy, onTakeExisting, onCreateAnyway, onCancel, allowWithAccount = false }: Props) {
   return (
-    <Card>
+    <Card className="pw-card">
       <section aria-label="Mögliche Dublette">
         <h2>Diese Person gibt es vielleicht schon</h2>
         <p>Es gibt schon {candidates.length === 1 ? 'eine Person' : `${candidates.length} Personen`} mit diesem Namen:</p>
@@ -29,7 +31,7 @@ export default function DuplicateHint({ candidates, busy, onTakeExisting, onCrea
               <strong>{personName(person)}</strong> <small>{personFacts(person)}</small>{' '}
               <Button
                 variant="secondary"
-                disabled={busy || person.has_account}
+                disabled={busy || (!allowWithAccount && person.has_account)}
                 aria-label={`Vorhandene Person nehmen: ${personName(person)}`}
                 onClick={() => onTakeExisting(person)}
               >

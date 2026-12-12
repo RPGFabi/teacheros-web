@@ -1,9 +1,10 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { Button, Card, Checkbox, Chip, ConfirmDialog, FormField, TextInput } from '@hoelzle/react-ui';
+import { Button, Card, Checkbox, Chip, ConfirmDialog, DataTable, type DataTableColumn, FormField, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { useResource } from '../shared/useResource';
 import ClassEditForm from './ClassEditForm';
 import { classFormProblem, describeClassFailure, MAX_GRADE_LEVEL, MIN_GRADE_LEVEL, type ClassAction, type SchoolClass } from './classes';
+import { Hint, LoadError } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -80,6 +81,62 @@ export default function ClassesPanel({ apiClient, schoolYear, canManage, onOpen 
     }
   };
 
+  const columns: DataTableColumn<SchoolClass>[] = [
+    {
+      key: 'name',
+      header: 'Klasse',
+      rowHeader: true,
+      label: '',
+      cell: (c) => (
+        <>
+          {c.name}
+          {c.archived && (
+            <>
+              {' '}
+              <Chip variant="neutral">Archiviert</Chip>
+            </>
+          )}
+        </>
+      )
+    },
+    { key: 'grade', header: 'Klassenstufe', cell: (c) => c.grade_level }
+  ];
+  if (canManage || onOpen) {
+    columns.push({
+      key: 'actions',
+      header: 'Aktionen',
+      cell: (c) => (
+        <span className="pw-actions">
+          {onOpen && <Button variant="secondary" aria-label={`Details: ${c.name}`} onClick={() => onOpen(c)}>Details</Button>}
+          {canManage && !c.archived && (
+            <>
+              <Button variant="secondary" disabled={busy} aria-label={`Bearbeiten: ${c.name}`} onClick={() => setEditing(c)}>Bearbeiten</Button>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                aria-label={`Archivieren: ${c.name}`}
+                onClick={() => void act('archive', c, 'archive', `Klasse ${c.name} archiviert.`)}
+              >
+                Archivieren
+              </Button>
+            </>
+          )}
+          {canManage && c.archived && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              aria-label={`Wiederherstellen: ${c.name}`}
+              onClick={() => void act('restore', c, 'restore', `Klasse ${c.name} wiederhergestellt.`)}
+            >
+              Wiederherstellen
+            </Button>
+          )}
+          {canManage && <Button variant="secondary" disabled={busy} aria-label={`Löschen: ${c.name}`} onClick={() => setDeleting(c)}>Löschen</Button>}
+        </span>
+      )
+    });
+  }
+
   return (
     <>
       {canManage && editing && !editing.archived && (
@@ -92,7 +149,7 @@ export default function ClassesPanel({ apiClient, schoolYear, canManage, onOpen 
         />
       )}
       {canManage && (
-        <Card>
+        <Card className="pw-card">
           <form aria-label="Klasse anlegen" onSubmit={(event) => void submit(event)}>
             <h2>Klasse anlegen</h2>
             <FormField label="Klassenstufe" htmlFor="class-grade-level">
@@ -130,80 +187,15 @@ export default function ClassesPanel({ apiClient, schoolYear, canManage, onOpen 
         onConfirm={() => deleting && void remove(deleting)}
         onCancel={() => setDeleting(null)}
       />
-      <Card>
+      <div className="pw-list">
         <Checkbox label="Archivierte anzeigen" checked={showArchived} onChange={() => setShowArchived((value) => !value)} />
-        {loadError && (
-          <>
-            <p role="alert">Die Klassen konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-          </>
-        )}
-        {!loadError && classes === null && <p>Klassen werden geladen …</p>}
-        {!loadError && classes !== null && classes.length === 0 && <p>In diesem Schuljahr gibt es noch keine Klasse.</p>}
+        {loadError && <LoadError message="Die Klassen konnten nicht geladen werden." onRetry={() => void load()} />}
+        {!loadError && classes === null && <Hint>Klassen werden geladen …</Hint>}
+        {!loadError && classes !== null && classes.length === 0 && <Hint>In diesem Schuljahr gibt es noch keine Klasse.</Hint>}
         {!loadError && classes !== null && classes.length > 0 && (
-          <table className="responsive-table">
-            <thead>
-              <tr>
-                <th scope="col">Klasse</th>
-                <th scope="col">Klassenstufe</th>
-                {(canManage || onOpen) && <th scope="col">Aktionen</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {classes.map((c) => (
-                <tr key={c.id}>
-                  <th scope="row">
-                    {c.name}
-                    {c.archived && (
-                      <>
-                        {' '}
-                        <Chip variant="neutral">Archiviert</Chip>
-                      </>
-                    )}
-                  </th>
-                  <td data-label="Klassenstufe">{c.grade_level}</td>
-                  {(canManage || onOpen) && (
-                    <td data-label="Aktionen">
-                      {onOpen && (
-                        <>
-                          <Button variant="secondary" aria-label={`Details: ${c.name}`} onClick={() => onOpen(c)}>Details</Button>
-                          {canManage && ' '}
-                        </>
-                      )}
-                      {canManage && !c.archived && (
-                        <>
-                          <Button variant="secondary" disabled={busy} aria-label={`Bearbeiten: ${c.name}`} onClick={() => setEditing(c)}>Bearbeiten</Button>{' '}
-                          <Button
-                            variant="secondary"
-                            disabled={busy}
-                            aria-label={`Archivieren: ${c.name}`}
-                            onClick={() => void act('archive', c, 'archive', `Klasse ${c.name} archiviert.`)}
-                          >
-                            Archivieren
-                          </Button>{' '}
-                        </>
-                      )}
-                      {canManage && c.archived && (
-                        <>
-                          <Button
-                            variant="secondary"
-                            disabled={busy}
-                            aria-label={`Wiederherstellen: ${c.name}`}
-                            onClick={() => void act('restore', c, 'restore', `Klasse ${c.name} wiederhergestellt.`)}
-                          >
-                            Wiederherstellen
-                          </Button>{' '}
-                        </>
-                      )}
-                      {canManage && <Button variant="secondary" disabled={busy} aria-label={`Löschen: ${c.name}`} onClick={() => setDeleting(c)}>Löschen</Button>}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable className="pw-table" caption={`Klassen im Schuljahr ${schoolYear.name}`} hideCaption columns={columns} rows={classes} getRowKey={(c) => c.id} />
         )}
-      </Card>
+      </div>
     </>
   );
 }

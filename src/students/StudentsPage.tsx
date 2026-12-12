@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Button, Card, Chip, FormField, Select, TextInput } from '@hoelzle/react-ui';
+import { Button, Card, Chip, DataTable, FormField, Select, TextInput } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
 import StudentDetail from './StudentDetail';
 import StudentImport from './StudentImport';
 import { describeStudentFailure, duplicateHint, PER_PAGE, STATUS_LABEL, studentFormProblem, type StudentAction, type StudentPage, type StudentResult, type StudentStatusFilter } from './students';
+import { Hint, LoadError, Page } from '../shared/page/Page';
 
 const EMPTY_TEXT: Record<StudentStatusFilter, string> = {
   active: 'Es gibt keine aktiven Schüler/innen.',
@@ -17,6 +18,8 @@ interface Props {
   apiClient: AxiosInstance;
   /** Recht `students.manage` aus GET /api/me; ohne es gibt es weder Anlegen-Formular noch Namensänderung und Löschen (die API verweigert sie ohnehin). */
   canManage: boolean;
+  /** Rechte zu Erziehungsberechtigten im Detail (Ticket 100). */
+  guardians?: { canView: boolean; canManage: boolean };
 }
 
 /**
@@ -26,7 +29,7 @@ interface Props {
  * Geburtsdatum ergeben nur einen Hinweis. „Aus CSV importieren“ öffnet den Import ({@link StudentImport}, Ticket #21). Suche und Seiten laufen über die API; die Tabelle wird auf dem Smartphone per CSS zu
  * Karten (`data-label` je Zelle).
  */
-export default function StudentsPage({ apiClient, canManage }: Props) {
+export default function StudentsPage({ apiClient, canManage, guardians }: Props) {
   const [searchText, setSearchText] = useState('');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StudentStatusFilter>('active');
@@ -99,6 +102,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
         apiClient={apiClient}
         studentId={openId}
         canManage={canManage}
+        guardians={guardians}
         onBack={() => {
           // Im Detail kann sich der Name geändert haben; die Liste bleibt sonst auf dem alten Stand.
           setOpenId(null);
@@ -126,15 +130,13 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
   }
 
   return (
-    <main className="content">
-      <h1>Schüler/innen</h1>
+    <Page
+      title="Schüler/innen"
+      description="Schülerstammdaten · gültige Klassenmitgliedschaften"
+      actions={canManage ? <Button variant="secondary" onClick={() => setImporting(true)}>Aus CSV importieren</Button> : undefined}
+    >
       {canManage && (
-        <p>
-          <Button variant="secondary" onClick={() => setImporting(true)}>Aus CSV importieren</Button>
-        </p>
-      )}
-      {canManage && (
-        <Card>
+        <Card className="pw-card">
           <form aria-label="Schüler/in anlegen" onSubmit={(event) => void submit(event)}>
             <h2>Schüler/in anlegen</h2>
             <FormField label="Vorname" htmlFor="student-first-name">
@@ -146,7 +148,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
             <FormField label="Geburtsdatum (optional)" htmlFor="student-birth-date">
               <TextInput id="student-birth-date" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
             </FormField>
-            <p>
+            <p className="pw-hint">
               Vor- und Nachname sind Pflicht (je bis zu 60 Zeichen), das Geburtsdatum ist optional und darf nicht in der Zukunft liegen. Gleicher Name und gleiches
               Geburtsdatum werden nur als Hinweis gemeldet.
             </p>
@@ -157,8 +159,8 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
       )}
       {(notice ?? flash) && <p role="status">{notice ?? flash}</p>}
       {error && <p role="alert">{error}</p>}
-      <Card>
-        <form aria-label="Schüler/innen suchen" onSubmit={search}>
+      <Card className="pw-card">
+        <form aria-label="Schüler/innen suchen" className="pw-filter" onSubmit={search}>
           <FormField label="Namenssuche" htmlFor="student-search">
             <TextInput id="student-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Vor- oder Nachname" />
           </FormField>
@@ -177,55 +179,46 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
               ]}
             />
           </FormField>
-          <Button type="submit">Suchen</Button>{' '}
-          <Button type="button" variant="secondary" onClick={resetSearch}>Zurücksetzen</Button>
+          <p className="pw-actions">
+            <Button type="submit">Suchen</Button>
+            <Button type="button" variant="secondary" onClick={resetSearch}>Zurücksetzen</Button>
+          </p>
         </form>
+      </Card>
         {loadError && (
-          <>
-            <p role="alert">Die Schüler/innen konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-          </>
+          <LoadError message="Die Schüler/innen konnten nicht geladen werden." onRetry={() => void load()} />
         )}
-        {!loadError && data === null && <p>Schüler/innen werden geladen …</p>}
-        {!loadError && data !== null && data.total === 0 && <p>{query !== '' ? 'Keine Schüler/innen gefunden.' : EMPTY_TEXT[status]}</p>}
+        {!loadError && data === null && <Hint>Schüler/innen werden geladen …</Hint>}
+        {!loadError && data !== null && data.total === 0 && <Hint>{query !== '' ? 'Keine Schüler/innen gefunden.' : EMPTY_TEXT[status]}</Hint>}
         {!loadError && data !== null && data.total > 0 && (
           <>
-            <p>{pages > 1 ? `Seite ${data.page} von ${pages} (${data.total} Schüler/innen)` : `${data.total} Schüler/innen`}</p>
-            <table className="responsive-table">
-              <thead>
-                <tr>
-                  <th scope="col">Nachname</th>
-                  <th scope="col">Vorname</th>
-                  <th scope="col">Geburtsdatum</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Aktionen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.students.map((s) => (
-                  <tr key={s.id}>
-                    <th scope="row">{s.last_name}</th>
-                    <td data-label="Vorname">{s.first_name}</td>
-                    <td data-label="Geburtsdatum">{s.birth_date ? formatDay(s.birth_date) : '–'}</td>
-                    <td data-label="Status">
-                      <Chip variant={s.status === 'left' ? 'neutral' : 'success'}>{STATUS_LABEL[s.status] ?? s.status}</Chip>
-                    </td>
-                    <td data-label="Aktionen">
-                      <Button variant="secondary" aria-label={`Details: ${s.first_name} ${s.last_name}`} onClick={() => setOpenId(s.id)}>Details</Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Hint>{pages > 1 ? `Seite ${data.page} von ${pages} (${data.total} Schüler/innen)` : `${data.total} Schüler/innen`}</Hint>
+            <DataTable
+              className="pw-table"
+              caption="Liste der Schüler/innen"
+              hideCaption
+              rows={data.students}
+              getRowKey={(s) => s.id}
+              columns={[
+                { key: 'last', header: 'Nachname', rowHeader: true, label: '', cell: (s) => s.last_name },
+                { key: 'first', header: 'Vorname', cell: (s) => s.first_name },
+                { key: 'birth', header: 'Geburtsdatum', cell: (s) => (s.birth_date ? formatDay(s.birth_date) : '–') },
+                { key: 'status', header: 'Status', cell: (s) => <Chip variant={s.status === 'left' ? 'neutral' : 'success'}>{STATUS_LABEL[s.status] ?? s.status}</Chip> },
+                {
+                  key: 'actions',
+                  header: 'Aktionen',
+                  cell: (s) => <Button variant="secondary" aria-label={`Details: ${s.first_name} ${s.last_name}`} onClick={() => setOpenId(s.id)}>Details</Button>
+                }
+              ]}
+            />
             {pages > 1 && (
-              <p>
+              <p className="pw-actions">
                 <Button variant="secondary" disabled={data.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Vorherige Seite</Button>{' '}
                 <Button variant="secondary" disabled={data.page >= pages} onClick={() => setPage((p) => p + 1)}>Nächste Seite</Button>
               </p>
             )}
           </>
         )}
-      </Card>
-    </main>
+    </Page>
   );
 }

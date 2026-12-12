@@ -12,7 +12,7 @@ interface Props {
 export default function InvitationCardPanel({ card, schoolName, origin, onClose }: Props) {
   return (
     <section className="invitation-print" aria-label="Einladungskarte">
-      <Card>
+      <Card className="pw-card">
         <h2 className="screen-only">Einladungskarte</h2>
         <p className="screen-only">
           Der Einladungscode wird nur jetzt angezeigt und nirgends gespeichert. Drucken Sie die Karte aus, bevor Sie sie schließen.

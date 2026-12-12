@@ -20,6 +20,7 @@ import { ACCOUNT_ACTION_NAMES, ACCOUNT_ACTION_SPECS, type AccountActionName, PER
 import EffectivePermissions, { PermissionSources } from './EffectivePermissions';
 import { describeFailure, loadFailureText, openCallText, syncRejectionText, type Flow } from './errorText';
 import type { AccountViewerRights } from './viewerRights';
+import { Hint, LoadError, Page } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -176,18 +177,16 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
 
   if (loadError) {
     return (
-      <main className="content">
-        <p role="alert">{loadError}</p>
-        <p>
-          {back} <Button variant="secondary" onClick={() => void load()}>Erneut laden</Button>
-        </p>
+      <main className="content pw-page">
+        <p>{back}</p>
+        <LoadError message={loadError} onRetry={() => void load()} />
       </main>
     );
   }
   if (access === null) {
     return (
-      <main className="content">
-        <p>Konto wird geladen …</p>
+      <main className="content pw-page">
+        <Hint>Konto wird geladen …</Hint>
       </main>
     );
   }
@@ -329,9 +328,7 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
   };
 
   return (
-    <main className="content">
-      <p>{back}</p>
-      <h1>{person ? `${personName(person)} (${accountName})` : accountName}</h1>
+    <Page title={person ? `${personName(person)} (${accountName})` : accountName} before={<p>{back}</p>}>
       <p>
         Anmeldename {access.account.login_name} · {statusLabel(access.account.status, access.account.inactive_since)}
         {openCalls.length > 0 ? ` (${SYNC_PENDING_LABEL})` : ''} · Erfordert MFA:{' '}
@@ -339,7 +336,7 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
       </p>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      <Card>{personSection}</Card>
+      <Card className="pw-card">{personSection}</Card>
       <ConfirmDialog
         open={confirmRelink !== null}
         title={confirmRelink ? `Konto auf ${choiceName(confirmRelink)} umhängen?` : ''}
@@ -355,7 +352,7 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
         }}
         onCancel={() => setConfirmRelink(null)}
       />
-      <Card>
+      <Card className="pw-card">
         <section aria-label="Konto">
           <h2>Konto</h2>
           {ACCOUNT_ACTION_NAMES.map(accountActionSection)}
@@ -378,7 +375,7 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
       />
       {showsAccess && (
         <>
-        <Card>
+        <Card className="pw-card">
           <section aria-label="Rollen">
             <h2>Rollen</h2>
             {held.length === 0 ? <p>Dieses Konto hat keine Rolle.</p> : <ul>{held.map(roleRow)}</ul>}
@@ -390,17 +387,17 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
             )}
           </section>
         </Card>
-        <Card>
+        <Card className="pw-card">
           <section aria-label="Effektive Rechte">
             <h2>Effektive Rechte</h2>
             <EffectivePermissions permissions={permissions ?? []} />
           </section>
         </Card>
-        <Card>
+        <Card className="pw-card">
           <section aria-label="Einzelrechte">
             <h2>Einzelrechte</h2>
             <p>Einzelrechte gelten zusätzlich zu den Rollen oder entziehen ein Recht trotz Rolle. Konten mit der Rolle Schuladmin, Admin oder Schüler/in haben keine.</p>
-            <table>
+            <table className="pw-plain-table">
               <thead>
                 <tr>
                   <th scope="col">Recht</th>
@@ -414,6 +411,6 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
         </Card>
         </>
       )}
-    </main>
+    </Page>
   );
 }

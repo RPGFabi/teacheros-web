@@ -18,7 +18,7 @@ export interface InventoryContext {
 }
 
 /**
- * Inventar und Einkauf sind ein gemeinsames Modul `inventory` (Source of Truth 17.19, Ticket #121). Die Abschnitte des Portals
+ * Inventar und Einkauf sind ein gemeinsames Modul `inventory` (Source of Truth 17.19, Ticket 121). Die Abschnitte des Portals
  * gehören zu einer dieser Gruppen; die Navigation zeigt sie in dieser Reihenfolge, Gruppen ohne sichtbaren Abschnitt entfallen.
  */
 export const sectionGroups = [
@@ -29,7 +29,7 @@ export const sectionGroups = [
 export type SectionGroupId = (typeof sectionGroups)[number]['id'];
 
 /**
- * Ein Abschnitt des Portals Inventar und Einkauf (Ticket #86, #121). Die Abschnitte stehen in `inventorySections.tsx`; ein neuer
+ * Ein Abschnitt des Portals Inventar und Einkauf (Ticket 86, 121). Die Abschnitte stehen in `inventorySections.tsx`; ein neuer
  * Abschnitt ändert das Portal (`InventoryPage`) nicht.
  */
 export interface InventorySection {

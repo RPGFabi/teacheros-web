@@ -164,3 +164,16 @@ h1 {
   .label-sheet { page: label-page; width: auto; margin: 0; }
   .label { outline: none; }
 }
+
+/* Erklärung neben einem Schalter (Ticket 100: Einsicht, Kontakt); der Text steht im Tooltip der Bibliothek. */
+.info-hint {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: help;
+}

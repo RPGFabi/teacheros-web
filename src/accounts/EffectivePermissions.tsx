@@ -20,7 +20,7 @@ export default function EffectivePermissions({ permissions }: { permissions: Per
     return <p>Dieses Konto hat keine Rechte.</p>;
   }
   return (
-    <table>
+    <table className="pw-plain-table">
       <thead>
         <tr>
           <th scope="col">Recht</th>

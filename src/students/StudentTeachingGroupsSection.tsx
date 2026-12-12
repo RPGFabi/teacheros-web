@@ -1,9 +1,10 @@
 import { useCallback } from 'react';
-import { Button, Card, Chip } from '@hoelzle/react-ui';
+import { Card, Chip } from '@hoelzle/react-ui';
 import type { AxiosInstance } from 'axios';
 import { statusLabel, validityText } from '../shared/assignments/assignments';
 import { useResource } from '../shared/useResource';
 import { GROUP_MEMBERSHIPS_ENDPOINT, type TeachingGroupMembership } from '../teaching-groups/teachingGroupMemberships';
+import { Hint, LoadError } from '../shared/page/Page';
 
 interface Props {
   apiClient: AxiosInstance;
@@ -26,14 +27,11 @@ export default function StudentTeachingGroupsSection({ apiClient, studentId }: P
   return (
     <>
       <h2>Fachgruppen</h2>
-      <Card>
+      <Card className="pw-card">
         {loadError && (
-          <>
-            <p role="alert">Die Fachgruppen konnten nicht geladen werden.</p>
-            <Button variant="secondary" onClick={() => void reload()}>Erneut laden</Button>
-          </>
+          <LoadError message="Die Fachgruppen konnten nicht geladen werden." onRetry={() => void reload()} />
         )}
-        {!loadError && memberships === null && <p>Fachgruppen werden geladen …</p>}
+        {!loadError && memberships === null && <Hint>Fachgruppen werden geladen …</Hint>}
         {!loadError && memberships !== null && memberships.length === 0 && <p>Die Schüler/in gehörte noch keiner Fachgruppe an. Hinzufügen lässt sie sich in der Detailansicht der Fachgruppe.</p>}
         {!loadError && memberships !== null && memberships.length > 0 && (
           <table className="responsive-table">
