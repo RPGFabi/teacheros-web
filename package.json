@@ -16,7 +16,7 @@
   "dependencies": {
     "@capacitor/core": "^6.1.2",
     "@hoelzle/react-auth": "github:RPGFabi/React-Auth#semver:^0.1.0",
-    "@hoelzle/react-ui": "github:RPGFabi/React-UI#semver:^0.1.12",
+    "@hoelzle/react-ui": "github:RPGFabi/React-UI#semver:^0.1.15",
     "axios": "^1.13.2",
     "barcode-detector": "^3.2.6",
     "qrcode.react": "^4.2.0",
