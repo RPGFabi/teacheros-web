@@ -1,10 +1,14 @@
-import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { DesignProvider } from '../design/DesignProvider';
+import { render as baseRender, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import Root from '../Root';
 import App from '../App';
 import { fakeClient } from '../test/fakeHttp';
 import { ENROLLED_NOTICE } from './MfaEnrollmentPage';
+
+const render = (ui: ReactNode) => baseRender(ui, { wrapper: DesignProvider });
 
 const ME = (enrollment: boolean, usedMfa = false) => ({
   account: { id: '11111111-1111-4111-8111-111111111111', status: 'active', mfa_required: true },

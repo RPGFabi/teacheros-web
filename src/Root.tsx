@@ -7,6 +7,7 @@ import { lockNotice } from './auth/lockNotice';
 import { useSessionEndGuard } from './auth/useSessionEndGuard';
 import InvitationPage from './invitation/InvitationPage';
 import { apiClient as defaultApiClient, authClient as defaultAuthClient } from './api/clients';
+import { portalFromHash } from './app/routes';
 import { readInventoryLink, type InventoryLink } from './inventory/qr';
 
 function Gate({
@@ -41,7 +42,8 @@ function Gate({
       apiClient={apiClient}
       authClient={authClient}
       // Ein gescannter QR-Code des Inventars (Ticket #87) landet nach der Anmeldung direkt im Inventar.
-      initialPortal={inventoryLink ? 'inventory' : window.location.hash === '#/betrieb' ? 'operations' : 'account'}
+      initialPortal={inventoryLink ? 'inventory' : portalFromHash(window.location.hash)}
+      onLogout={() => { void logout(); }}
       inventoryLink={inventoryLink}
       onInventoryLinkDone={onInventoryLinkDone}
       onReauthenticate={(text) => {
