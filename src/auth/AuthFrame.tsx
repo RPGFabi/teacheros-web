@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Page } from '../shared/page/Page';
 
-/** Anmeldung und MFA-Einrichtung (Ticket #116): Bildmarke und eine zentrierte Karte, ohne App-Rahmen. */
+/** Anmeldung und MFA-Einrichtung (Ticket 116): Bildmarke und eine zentrierte Karte, ohne App-Rahmen. */
 export default function AuthFrame({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <div className="pw-auth">

@@ -15,7 +15,7 @@ interface PageProps {
 }
 
 /**
- * Rahmen einer Verwaltungsseite nach den Pultwerk-Frames (Ticket #116): Titel als h1 mit Untertitel, darunter die
+ * Rahmen einer Verwaltungsseite nach den Pultwerk-Frames (Ticket 116): Titel als h1 mit Untertitel, darunter die
  * Abschnitte im gleichen Abstand. Die Brotkrumen kommen aus dem App-Rahmen.
  */
 export function Page({ title, description, actions, before, className, children }: PageProps) {

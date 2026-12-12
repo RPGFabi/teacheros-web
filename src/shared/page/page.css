@@ -1,4 +1,4 @@
-/* Verwaltungsseiten nach den Pultwerk-Frames (Ticket #116). Nur Tokens aus design/tokens.css. */
+/* Verwaltungsseiten nach den Pultwerk-Frames (Ticket 116). Nur Tokens aus design/tokens.css. */
 
 .pw-page { display: grid; gap: var(--pw-space-lg); align-content: start; }
 .pw-page > * { margin-top: 0; margin-bottom: 0; min-width: 0; }
