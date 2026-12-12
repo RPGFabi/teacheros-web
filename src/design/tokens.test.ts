@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const tokensCss = readFileSync(resolve(__dirname, 'tokens.css'), 'utf8');
-const libraryTokensCss = readFileSync(resolve(process.cwd(), 'node_modules/@hoelzle/react-ui/dist/tokens.css'), 'utf8');
+// Zeilenenden vereinheitlichen: unter Windows checkt Git die Dateien mit CRLF aus.
+const read = (path: string) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+const tokensCss = read(resolve(__dirname, 'tokens.css'));
+const libraryTokensCss = read(resolve(process.cwd(), 'node_modules/@hoelzle/react-ui/dist/tokens.css'));
 
 function block(css: string, selector: string): string {
   const start = css.indexOf(`${selector} {`);

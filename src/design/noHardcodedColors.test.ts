@@ -31,7 +31,7 @@ describe('Farben nur ueber Tokens', () => {
       .filter((path) => !ALLOWED.has(path))
       .flatMap((path) =>
         readFileSync(join(SRC, path), 'utf8')
-          .split('\n')
+          .split(/\r?\n/)
           .map((line, index) => ({ path, line: index + 1, text: line }))
           .filter(({ text }) => COLOR_LITERAL.test(text)),
       )
