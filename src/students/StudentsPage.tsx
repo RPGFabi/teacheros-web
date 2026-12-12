@@ -17,6 +17,8 @@ interface Props {
   apiClient: AxiosInstance;
   /** Recht `students.manage` aus GET /api/me; ohne es gibt es weder Anlegen-Formular noch Namensänderung und Löschen (die API verweigert sie ohnehin). */
   canManage: boolean;
+  /** Rechte zu Erziehungsberechtigten im Detail (Ticket 100). */
+  guardians?: { canView: boolean; canManage: boolean };
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * Geburtsdatum ergeben nur einen Hinweis. „Aus CSV importieren“ öffnet den Import ({@link StudentImport}, Ticket #21). Suche und Seiten laufen über die API; die Tabelle wird auf dem Smartphone per CSS zu
  * Karten (`data-label` je Zelle).
  */
-export default function StudentsPage({ apiClient, canManage }: Props) {
+export default function StudentsPage({ apiClient, canManage, guardians }: Props) {
   const [searchText, setSearchText] = useState('');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StudentStatusFilter>('active');
@@ -99,6 +101,7 @@ export default function StudentsPage({ apiClient, canManage }: Props) {
         apiClient={apiClient}
         studentId={openId}
         canManage={canManage}
+        guardians={guardians}
         onBack={() => {
           // Im Detail kann sich der Name geändert haben; die Liste bleibt sonst auf dem alten Stand.
           setOpenId(null);

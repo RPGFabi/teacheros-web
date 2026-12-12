@@ -171,7 +171,14 @@ export default function App({
       ) : page === 'inventory' ? (
         <InventoryPage apiClient={apiClient} canManage={hasPermission(me, 'inventory.manage')} canView={hasPermission(me, 'inventory.view')} link={inventoryLink} onLinkDone={onInventoryLinkDone} />
       ) : page === 'students' ? (
-        <StudentsPage apiClient={apiClient} canManage={hasPermission(me, 'students.manage')} />
+        <StudentsPage
+          apiClient={apiClient}
+          canManage={hasPermission(me, 'students.manage')}
+          guardians={{
+            canView: hasPermission(me, 'guardians.view') || hasPermission(me, 'guardians.manage'),
+            canManage: hasPermission(me, 'guardians.manage')
+          }}
+        />
       ) : (
         <main className="content">
           <h1>{portal?.label}</h1>

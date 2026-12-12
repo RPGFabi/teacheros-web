@@ -17,6 +17,8 @@ export interface PersonCandidate extends PersonRef {
   is_student: boolean | null;
   birth_date: string | null;
   class_name: string | null;
+  /** Kinder der Person (Ticket 100); nur mit `guardians.view` oder `guardians.manage`, sonst `null` (ältere Antworten: fehlt). */
+  children?: PersonRef[] | null;
 }
 
 /** Was eine Einladung oder das Umhängen als Person mitschickt: eine vorhandene oder eine neue (mit oder ohne Dublettenfreigabe). */
