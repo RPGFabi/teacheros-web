@@ -31,6 +31,18 @@ export interface TeachingStudent {
   first_name: string;
   last_name: string;
   class: Ref | null;
+  /**
+   * Nur in der Klassenliste und nur mit einem Reset-Recht (Ticket #30): das Konto der Schüler/in (null ohne Konto) mit der Frage, ob der
+   * Betrachter das Passwort per Code zurücksetzen darf. Ohne Reset-Recht fehlt das Feld.
+   */
+  account?: {
+    id: string;
+    login_name: string;
+    status: string;
+    has_email: boolean;
+    password_reset_pending: boolean;
+    password_reset_action: { allowed: boolean; code: string | null; reason: string | null };
+  } | null;
 }
 
 export interface StudentList {

@@ -4,6 +4,7 @@ import type { AxiosInstance } from 'axios';
 import { errorCode } from '../api/errors';
 import { formatDay } from '../shared/format';
 import { useResource } from '../shared/useResource';
+import PasswordReset from '../accounts/PasswordReset';
 import { periodText, studentsEndpoint, TEACHING_ENDPOINT, type StudentList, type TeachingOverview, type TeachingTarget } from './teaching';
 
 interface Props {
@@ -163,6 +164,8 @@ function StudentsView({ apiClient, target, onBack, onGone }: StudentsViewProps) 
   }, [apiClient, target]);
   const { data: list, loadError, reload } = useResource(fetchStudents);
   const title = target.label.replace(/^die /, '');
+  // Spalte „Konto“ nur, wenn die API Konten liefert (Klassenliste mit Reset-Recht, Ticket #30).
+  const showsAccounts = list?.students.some((s) => s.account !== undefined) ?? false;
 
   return (
     <main className="content">
@@ -185,6 +188,7 @@ function StudentsView({ apiClient, target, onBack, onGone }: StudentsViewProps) 
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Klasse</th>
+                  {showsAccounts && <th scope="col">Konto</th>}
                 </tr>
               </thead>
               <tbody>
@@ -194,6 +198,28 @@ function StudentsView({ apiClient, target, onBack, onGone }: StudentsViewProps) 
                       {s.last_name}, {s.first_name}
                     </th>
                     <td data-label="Klasse">{s.class?.name ?? '–'}</td>
+                    {showsAccounts && (
+                      <td data-label="Konto">
+                        {!s.account ? (
+                          'Kein Konto'
+                        ) : (
+                          <>
+                            {s.account.login_name}
+                            {!s.account.has_email && s.account.status === 'active' && (
+                              <div>
+                                <PasswordReset
+                                  apiClient={apiClient}
+                                  accountId={s.account.id}
+                                  accountName={`${s.first_name} ${s.last_name}`}
+                                  action={s.account.password_reset_action}
+                                  pending={s.account.password_reset_pending}
+                                />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

@@ -6,6 +6,7 @@ import type { AccountAccess, PermissionAction, RoleAction } from './access';
 import { errorCode } from '../api/errors';
 import DuplicateHint from './DuplicateHint';
 import PersonPicker from './PersonPicker';
+import PasswordReset from './PasswordReset';
 import {
   choiceName,
   duplicateCandidates,
@@ -224,6 +225,10 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
   const dialog = confirming ? ACCOUNT_ACTION_SPECS[confirming].confirm : undefined;
   const person = access.account.person;
   const personAction = access.person_action;
+  const accessId = access.account.id;
+  // Den Passwort-Reset (Ticket #30) zeigt die Ansicht nur, wenn er für dieses Konto in Frage kommt: nicht ohne Recht und nicht bei E-Mail-Konten.
+  const resetCode = access.password_reset_action?.code;
+  const showsPasswordReset = resetCode !== 'forbidden' && resetCode !== 'account_has_email';
 
   const personSection = (
     <section aria-label="Person">
@@ -334,7 +339,8 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
       <h1>{person ? `${personName(person)} (${accountName})` : accountName}</h1>
       <p>
         Anmeldename {access.account.login_name} · {statusLabel(access.account.status, access.account.inactive_since)}
-        {openCalls.length > 0 ? ` (${SYNC_PENDING_LABEL})` : ''} · Erfordert MFA:{' '}
+        {openCalls.some((c) => c.operation !== 'reset_password') ? ` (${SYNC_PENDING_LABEL})` : ''}
+        {access.account.password_reset_pending ? ' (Reset unvollständig)' : ''} · Erfordert MFA:{' '}
         {access.account.mfa_required ? 'Ja' : 'Nein'}
       </p>
       {notice && <p role="status">{notice}</p>}
@@ -359,6 +365,20 @@ export default function AccountDetail({ apiClient, accountId, rights, onBack }: 
         <section aria-label="Konto">
           <h2>Konto</h2>
           {ACCOUNT_ACTION_NAMES.map(accountActionSection)}
+          {showsPasswordReset && access.password_reset_action && (
+            <>
+              <h3>Passwort zurücksetzen</h3>
+              <p>Für Konten ohne E-Mail-Adresse: Sie erhalten eine Reset-Karte mit einem Code, mit dem die Person ein neues Passwort festlegt.</p>
+              <PasswordReset
+                apiClient={apiClient}
+                accountId={accessId}
+                accountName={accountName}
+                action={access.password_reset_action}
+                pending={access.account.password_reset_pending ?? false}
+                onChanged={() => void load()}
+              />
+            </>
+          )}
         </section>
       </Card>
       <ConfirmDialog

@@ -15,6 +15,8 @@ export interface AccountRow {
   inactive_since?: string | null;
   /** „Abgleich offen“: die Deaktivierung ist dem Anmeldedienst noch nicht gemeldet (Ticket #42). */
   login_sync_pending?: boolean;
+  /** „Reset unvollständig“: ein Passwort-Reset ist gestartet, aber vom Anmeldedienst nicht bestätigt (Ticket #30). */
+  password_reset_pending?: boolean;
   /** Die Person des Kontos (Ticket #99); null beim Schuladmin. */
   person?: PersonRef | null;
 }
@@ -54,6 +56,12 @@ export default function AccountList({ accounts, rights, busy, onOpen, onReinvite
                 <>
                   {' '}
                   <small title="Die Deaktivierung ist dem Anmeldedienst noch nicht gemeldet.">{SYNC_PENDING_LABEL}</small>
+                </>
+              )}
+              {account.password_reset_pending && (
+                <>
+                  {' '}
+                  <small title="Der Passwort-Reset ist vom Anmeldedienst nicht bestätigt; der Zugang bleibt gesperrt.">Reset unvollständig</small>
                 </>
               )}
             </td>
