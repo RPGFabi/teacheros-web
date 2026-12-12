@@ -21,7 +21,7 @@ export function navigationFor(portals: Portal[], workspace: WorkspaceId | null) 
   return { primary, more: sections.filter((p) => !primary.includes(p)) };
 }
 
-/** Querverweise unter einer Verwaltungsseite wie in den Frames (Ticket #116), z. B. Konten → Schüler/innen. */
+/** Querverweise unter einer Verwaltungsseite wie in den Frames (Ticket 116), z. B. Konten → Schüler/innen. */
 const relatedOrder: Partial<Record<PortalId, PortalId[]>> = {
   accounts: ['roles', 'students'],
   roles: ['accounts'],
