@@ -1,6 +1,6 @@
 import type { Me } from '../account/AccountPage';
 
-/** Modul-IDs der API (Source of Truth 4.5). `core` ist immer aktiv. */
+/** Modul-IDs der API (Source of Truth 4.5). `core` ist immer aktiv. `inventory` umfasst Inventar und Einkauf als ein Modul (17.19). */
 export type ModuleId = 'core' | 'observe' | 'grade' | 'class' | 'attendance' | 'connect' | 'forms' | 'finance' | 'planner' | 'substitute' | 'inventory';
 
 /**
