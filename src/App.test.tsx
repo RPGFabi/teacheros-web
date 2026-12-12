@@ -454,9 +454,9 @@ describe('Menuepunkt Inventar (Ticket #86, Recht inventory.view oder inventory.m
     });
     render(<App apiClient={client} />);
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    await userEvent.click(await portalLink('Inventar'));
+    await userEvent.click(await portalLink('Inventar und Einkauf'));
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Inventar' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Inventar und Einkauf' })).toBeInTheDocument();
     expect(await screen.findByRole('navigation', { name: 'Inventar-Abschnitte' })).toBeInTheDocument();
   });
 
@@ -465,6 +465,6 @@ describe('Menuepunkt Inventar (Ticket #86, Recht inventory.view oder inventory.m
     render(<App apiClient={client} />);
 
     await portalLink('Mein Konto');
-    expect(screen.queryByRole('link', { name: 'Inventar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Inventar und Einkauf' })).not.toBeInTheDocument();
   });
 });
