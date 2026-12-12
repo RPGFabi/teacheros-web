@@ -113,9 +113,9 @@ export const portals: Portal[] = [
   },
   {
     id: 'inventory',
-    label: 'Inventar',
+    label: 'Inventar und Einkauf',
     path: '#/inventar',
-    description: 'Inventarbereiche, Einzelstücke und Bestände der Schule.',
+    description: 'Inventar der Schule und Einkauf der Fachschaften (ein Modul).',
     requiresAny: ['inventory.view', 'inventory.manage'],
     module: 'inventory'
   },

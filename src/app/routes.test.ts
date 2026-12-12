@@ -50,7 +50,8 @@ describe('Menuepunkt Inventar (Ticket #86)', () => {
   const inventory = portals.find((p) => p.id === 'inventory')!;
 
   it('hat einen eigenen Pfad und haengt am Modul inventory', () => {
-    expect(inventory).toMatchObject({ path: '#/inventar', module: 'inventory' });
+    // Inventar und Einkauf sind ein Modul mit der Kennung inventory (Ticket #121); Pfad und Rechte bleiben.
+    expect(inventory).toMatchObject({ label: 'Inventar und Einkauf', path: '#/inventar', module: 'inventory', requiresAny: ['inventory.view', 'inventory.manage'] });
   });
 
   it.each([['inventory.view'], ['inventory.manage']])('erscheint mit dem Recht %s und aktivem Modul', (permission) => {
